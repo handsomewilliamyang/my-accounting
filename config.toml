@@ -1,9 +1,0 @@
-[theme]
-base = "light"
-font = "sans serif"
-baseRadius = "0.9rem"
-primaryColor = "#FF7A59"
-backgroundColor = "#FFF9F5"
-secondaryBackgroundColor = "#FFFFFF"
-textColor = "#2D2A32"
-borderColor = "#EFE4DC"
