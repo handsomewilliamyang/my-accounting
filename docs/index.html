@@ -468,6 +468,114 @@
     .spinning { animation: spin 0.7s linear infinite; }
     @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
     .fade-up { animation: fadeUp 0.2s ease-out both; }
+
+    /* Responsive Bento containers (mobile = stacked, desktop >= 820px = wide 2-column dashboard) */
+    .bento-2col { display: flex; flex-direction: column; gap: 14px; }
+    .bento-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+    .desk-nav { display: none; align-items: center; gap: 6px; }
+    .desk-tab {
+      border: 1px solid transparent; background: transparent; color: var(--ink-muted);
+      padding: 8px 14px; border-radius: 12px; font-size: 14px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+    .desk-tab:hover { background: var(--card-soft); color: var(--ink); }
+    .desk-tab.active {
+      background: var(--accent-soft); color: var(--accent-ink);
+      border-color: rgba(255, 138, 101, 0.35);
+    }
+    .desk-add-btn {
+      display: none; border: 0; background: var(--accent); color: #0B0E14;
+      padding: 9px 16px; border-radius: 13px; font-size: 14px; font-weight: 800;
+      cursor: pointer; align-items: center; gap: 6px;
+      box-shadow: 0 6px 18px rgba(255, 138, 101, 0.32);
+      transition: transform 0.1s, opacity 0.15s;
+    }
+    .app-theme[data-theme="pastel"] .desk-add-btn,
+    .app-theme[data-theme="minimal"] .desk-add-btn { color: #FFFFFF; }
+    .desk-add-btn:hover { opacity: 0.94; }
+    .desk-add-btn:active { transform: scale(0.96); }
+
+    @media (max-width: 819px) {
+      .shell { max-width: 100%; box-shadow: none; }
+      .bottom-nav { max-width: 100%; }
+      .sheet { max-width: 100%; }
+    }
+
+    @media (min-width: 820px) {
+      html, body { font-size: 15px; }
+      .xs { font-size: 13px; }
+      .sm { font-size: 14px; }
+      .md { font-size: 16px; }
+      .lg { font-size: 20px; }
+
+      .app-theme { background: var(--surface-bg); }
+      .shell {
+        max-width: 1120px;
+        background: transparent;
+        box-shadow: none;
+      }
+
+      .topbar {
+        padding: 16px 28px 14px;
+        border-radius: 0 0 22px 22px;
+        border-left: 1px solid var(--line);
+        border-right: 1px solid var(--line);
+      }
+      .brand-icon { width: 42px; height: 42px; font-size: 20px; }
+      .icon-btn { width: 38px; height: 38px; font-size: 16px; }
+      .desk-nav { display: flex; }
+      .desk-add-btn { display: inline-flex; }
+      .bottom-nav { display: none; }
+
+      .month-bar { margin-top: 12px; }
+      .month-switcher { padding: 4px 8px; }
+      .month-switcher span { font-size: 14px; padding: 0 12px; }
+
+      .main {
+        padding: 22px 28px 48px;
+        gap: 18px;
+      }
+      .card { padding: 22px; border-radius: 24px; }
+      .hero { padding: 26px; border-radius: 28px; }
+      .hero-amt { font-size: 38px; }
+      .hero-chip { padding: 14px 18px; }
+
+      .bento-2col {
+        display: grid;
+        grid-template-columns: 1.06fr 1fr;
+        gap: 20px;
+        align-items: start;
+      }
+      .bento-col { gap: 18px; }
+
+      .cal-day { min-height: 58px; padding: 8px 4px; }
+      .entry-row { padding: 13px 6px; }
+      .cat-avatar { width: 44px; height: 44px; font-size: 20px; }
+
+      /* Centered crisp modal on desktop instead of narrow bottom sheet */
+      .sheet {
+        bottom: auto;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -46%) scale(0.96);
+        opacity: 0;
+        max-width: 540px;
+        max-height: 88vh;
+        border-radius: 26px;
+        border: 1px solid var(--line);
+        padding: 22px 24px 24px;
+        box-shadow: 0 28px 72px rgba(0, 0, 0, 0.58);
+        transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+      }
+      .overlay.open .sheet {
+        transform: translate(-50%, -50%) scale(1);
+        opacity: 1;
+      }
+      .handle { display: none; }
+      .cat-grid { grid-template-columns: repeat(5, 1fr); max-height: 170px; }
+      .num-key { padding: 13px 0; font-size: 18px; }
+    }
   </style>
 </head>
 <body>
@@ -490,7 +598,15 @@
             </div>
           </div>
 
-          <div class="row gap-1">
+          <nav class="desk-nav" aria-label="桌面主導覽">
+            <button class="desk-tab active" data-tab="home" onclick="setTab('home')">🏠 總覽</button>
+            <button class="desk-tab" data-tab="list" onclick="setTab('list')">📋 明細</button>
+            <button class="desk-tab" data-tab="chart" onclick="setTab('chart')">📊 圖表</button>
+            <button class="desk-tab" data-tab="budget" onclick="setTab('budget')">🎯 預算</button>
+          </nav>
+
+          <div class="row gap-2">
+            <button class="desk-add-btn" onclick="openAddSheet()">＋ 記一筆</button>
             <button id="btnSync" class="icon-btn" onclick="syncFromCloud(true)" title="立即同步試算表">↻</button>
             <button class="icon-btn" onclick="openSettingsSheet()" title="連線與系統設定">⚙️</button>
           </div>
@@ -1067,7 +1183,7 @@
         badge.style.color = "var(--accent-ink)";
       }
 
-      document.querySelectorAll(".nav-item").forEach(el => {
+      document.querySelectorAll(".nav-item, .desk-tab").forEach(el => {
         el.classList.toggle("active", el.dataset.tab === state.tab);
       });
       document.querySelectorAll(".theme-opt").forEach(el => {
@@ -1208,46 +1324,52 @@
       return `
         ${demoBanner}
 
-        <section class="hero fade-up">
-          <div class="row between gap-2">
-            <div>
-              <div class="row gap-2 xs" style="color: var(--hero-sub);">
-                <span class="bold">${state.month} 本月結餘</span>
-                ${deltaHtml}
+        <div class="bento-2col">
+          <div class="bento-col">
+            <section class="hero fade-up">
+              <div class="row between gap-2">
+                <div>
+                  <div class="row gap-2 xs" style="color: var(--hero-sub);">
+                    <span class="bold">${state.month} 本月結餘</span>
+                    ${deltaHtml}
+                  </div>
+                  <div class="hero-amt tabular">${cur.net < 0 ? "-" : ""}NT$ ${fmt(Math.abs(cur.net))}</div>
+                </div>
+                ${savingRingSVG(rate)}
               </div>
-              <div class="hero-amt tabular">${cur.net < 0 ? "-" : ""}NT$ ${fmt(Math.abs(cur.net))}</div>
-            </div>
-            ${savingRingSVG(rate)}
-          </div>
-          <div class="hero-grid">
-            <div class="hero-chip">
-              <div class="xs" style="color: var(--hero-sub);">本月收入</div>
-              <div class="md xbold tabular" style="color: var(--income); margin-top:2px;">+${fmt(cur.inc)}</div>
-            </div>
-            <div class="hero-chip">
-              <div class="xs" style="color: var(--hero-sub);">本月支出</div>
-              <div class="md xbold tabular" style="color: var(--expense); margin-top:2px;">-${fmt(cur.exp)}</div>
-            </div>
-          </div>
-        </section>
+              <div class="hero-grid">
+                <div class="hero-chip">
+                  <div class="xs" style="color: var(--hero-sub);">本月收入</div>
+                  <div class="md xbold tabular" style="color: var(--income); margin-top:2px;">+${fmt(cur.inc)}</div>
+                </div>
+                <div class="hero-chip">
+                  <div class="xs" style="color: var(--hero-sub);">本月支出</div>
+                  <div class="md xbold tabular" style="color: var(--expense); margin-top:2px;">-${fmt(cur.exp)}</div>
+                </div>
+              </div>
+            </section>
 
-        ${budgetCardHtml}
-        ${quickActionsHtml}
-
-        <section class="card fade-up">
-          <div class="row between" style="margin-bottom:12px;">
-            <div class="seg">
-              <button class="${!state.homeCal ? 'active' : ''}" onclick="setHomeCal(false)">近期明細</button>
-              <button class="${state.homeCal ? 'active' : ''}" onclick="setHomeCal(true)">📅 月曆</button>
-            </div>
-            <button class="xs bold" style="border:0; background:transparent; color: var(--accent-ink); cursor:pointer;" onclick="setTab('list')">全部 ${mEntries.length} 筆 ›</button>
+            ${budgetCardHtml}
+            ${quickActionsHtml}
           </div>
-          ${state.homeCal ? renderCalendar(mEntries) : (
-            mEntries.length
-              ? `<div class="entry-list">${mEntries.slice(0, 8).map(renderEntryRow).join("")}</div>`
-              : `<div class="xs muted" style="text-align:center; padding:28px 0;">這個月還沒有消費紀錄，點下方「＋」開始記帳！</div>`
-          )}
-        </section>
+
+          <div class="bento-col">
+            <section class="card fade-up">
+              <div class="row between" style="margin-bottom:12px;">
+                <div class="seg">
+                  <button class="${!state.homeCal ? 'active' : ''}" onclick="setHomeCal(false)">近期明細</button>
+                  <button class="${state.homeCal ? 'active' : ''}" onclick="setHomeCal(true)">📅 月曆</button>
+                </div>
+                <button class="xs bold" style="border:0; background:transparent; color: var(--accent-ink); cursor:pointer;" onclick="setTab('list')">全部 ${mEntries.length} 筆 ›</button>
+              </div>
+              ${state.homeCal ? renderCalendar(mEntries) : (
+                mEntries.length
+                  ? `<div class="entry-list">${mEntries.slice(0, 10).map(renderEntryRow).join("")}</div>`
+                  : `<div class="xs muted" style="text-align:center; padding:28px 0;">這個月還沒有消費紀錄，點「＋ 記一筆」開始記帳！</div>`
+              )}
+            </section>
+          </div>
+        </div>
       `;
     }
 
@@ -1425,89 +1547,95 @@
       const payRanked = Object.entries(byPay).sort((a, b) => b[1] - a[1]);
 
       return `
-        <section class="card fade-up">
-          <div class="row between" style="margin-bottom:8px;">
-            <span class="md xbold">🍩 支出分類結構</span>
-            <span class="xs muted">點圓環查看細節</span>
+        <div class="bento-2col">
+          <div class="bento-col">
+            <section class="card fade-up">
+              <div class="row between" style="margin-bottom:8px;">
+                <span class="md xbold">🍩 支出分類結構</span>
+                <span class="xs muted">點圓環查看細節</span>
+              </div>
+              ${totalExp > 0 ? `
+                <div style="display:flex; justify-content:center; padding:8px 0;">
+                  <div style="position:relative; width:172px; height:172px;">
+                    <svg width="172" height="172" viewBox="0 0 172 172" style="transform: rotate(-90deg);">
+                      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--card-soft)" stroke-width="19"></circle>
+                      ${slices}
+                    </svg>
+                    <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; pointer-events:none; padding:0 14px;">
+                      <span class="xs muted bold truncate" style="max-width:100%;">${esc(cTitle)}</span>
+                      <span class="md xbold tabular" style="margin-top:2px;">$${fmt(cVal)}</span>
+                      <span class="xs bold" style="color:var(--accent-ink); margin-top:2px;">${cSub}</span>
+                    </div>
+                  </div>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
+                  ${ranked.map(([cat, amt]) => {
+                    const [ico, col] = catMeta(cat);
+                    const pct = Math.round(amt / totalExp * 100);
+                    const sel = state.donutCat === cat;
+                    return `
+                      <div onclick="toggleDonut('${esc(cat)}')" style="padding:10px 12px; border-radius:14px; cursor:pointer; background:${sel ? 'var(--accent-soft)' : 'var(--surface-bg)'}; border:1px solid ${sel ? 'var(--accent)' : 'var(--line)'};">
+                        <div class="row between xs" style="margin-bottom:6px;">
+                          <span class="bold">${ico} ${esc(cat)} <span class="muted">${pct}%</span></span>
+                          <span class="xbold tabular">NT$ ${fmt(amt)}</span>
+                        </div>
+                        <div class="prog-track" style="height:6px;"><div class="prog-fill" style="width:${pct}%; background:${col};"></div></div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              ` : `<div class="xs muted" style="text-align:center; padding:32px 0;">本月尚無支出資料</div>`}
+            </section>
           </div>
-          ${totalExp > 0 ? `
-            <div style="display:flex; justify-content:center; padding:8px 0;">
-              <div style="position:relative; width:172px; height:172px;">
-                <svg width="172" height="172" viewBox="0 0 172 172" style="transform: rotate(-90deg);">
-                  <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--card-soft)" stroke-width="19"></circle>
-                  ${slices}
-                </svg>
-                <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; pointer-events:none; padding:0 14px;">
-                  <span class="xs muted bold truncate" style="max-width:100%;">${esc(cTitle)}</span>
-                  <span class="md xbold tabular" style="margin-top:2px;">$${fmt(cVal)}</span>
-                  <span class="xs bold" style="color:var(--accent-ink); margin-top:2px;">${cSub}</span>
+
+          <div class="bento-col">
+            ${payRanked.length ? `
+              <section class="card fade-up">
+                <div class="md xbold" style="margin-bottom:10px;">💳 付款方式分佈</div>
+                <div style="display:flex; flex-direction:column; gap:8px;">
+                  ${payRanked.map(([pay, amt]) => {
+                    const pct = totalExp > 0 ? Math.round(amt / totalExp * 100) : 0;
+                    const ico = pay === "信用卡" ? "💳" : pay === "行動支付" ? "📱" : "💵";
+                    return `
+                      <div>
+                        <div class="row between xs" style="margin-bottom:4px;">
+                          <span class="bold">${ico} ${esc(pay)} <span class="muted">(${pct}%)</span></span>
+                          <span class="bold tabular">NT$${fmt(amt)}</span>
+                        </div>
+                        <div class="prog-track" style="height:6px;"><div class="prog-fill" style="width:${pct}%; background:var(--accent);"></div></div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              </section>
+            ` : ""}
+
+            <section class="card fade-up">
+              <div class="row between" style="margin-bottom:12px;">
+                <span class="md xbold">📈 近六個月收支趨勢</span>
+                <div class="row gap-2 xs muted">
+                  <span><i style="display:inline-block; width:8px; height:8px; border-radius:2px; background:var(--income); margin-right:3px;"></i>收入</span>
+                  <span><i style="display:inline-block; width:8px; height:8px; border-radius:2px; background:var(--expense); margin-right:3px;"></i>支出</span>
                 </div>
               </div>
-            </div>
-            <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
-              ${ranked.map(([cat, amt]) => {
-                const [ico, col] = catMeta(cat);
-                const pct = Math.round(amt / totalExp * 100);
-                const sel = state.donutCat === cat;
-                return `
-                  <div onclick="toggleDonut('${esc(cat)}')" style="padding:10px 12px; border-radius:14px; cursor:pointer; background:${sel ? 'var(--accent-soft)' : 'var(--surface-bg)'}; border:1px solid ${sel ? 'var(--accent)' : 'var(--line)'};">
-                    <div class="row between xs" style="margin-bottom:6px;">
-                      <span class="bold">${ico} ${esc(cat)} <span class="muted">${pct}%</span></span>
-                      <span class="xbold tabular">NT$ ${fmt(amt)}</span>
+              <div style="display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; align-items:end; height:142px; padding-top:8px;">
+                ${trend.map(d => {
+                  const ih = Math.max(4, Math.round((d.inc / maxBar) * 96));
+                  const eh = Math.max(4, Math.round((d.exp / maxBar) * 96));
+                  return `
+                    <div style="display:flex; flex-direction:column; align-items:center; gap:5px;">
+                      <div style="display:flex; align-items:flex-end; gap:4px; height:98px;">
+                        <div style="width:12px; height:${ih}px; border-radius:5px 5px 0 0; background:var(--income);" title="${d.ym} 收入 ${fmt(d.inc)}"></div>
+                        <div style="width:12px; height:${eh}px; border-radius:5px 5px 0 0; background:var(--expense);" title="${d.ym} 支出 ${fmt(d.exp)}"></div>
+                      </div>
+                      <span class="xs bold tabular" style="color:${d.ym === state.month ? 'var(--accent-ink)' : 'var(--ink-muted)'};">${Number(d.ym.slice(5))}月</span>
                     </div>
-                    <div class="prog-track" style="height:6px;"><div class="prog-fill" style="width:${pct}%; background:${col};"></div></div>
-                  </div>
-                `;
-              }).join("")}
-            </div>
-          ` : `<div class="xs muted" style="text-align:center; padding:32px 0;">本月尚無支出資料</div>`}
-        </section>
-
-        ${payRanked.length ? `
-          <section class="card fade-up">
-            <div class="md xbold" style="margin-bottom:10px;">💳 付款方式分佈</div>
-            <div style="display:flex; flex-direction:column; gap:8px;">
-              ${payRanked.map(([pay, amt]) => {
-                const pct = totalExp > 0 ? Math.round(amt / totalExp * 100) : 0;
-                const ico = pay === "信用卡" ? "💳" : pay === "行動支付" ? "📱" : "💵";
-                return `
-                  <div>
-                    <div class="row between xs" style="margin-bottom:4px;">
-                      <span class="bold">${ico} ${esc(pay)} <span class="muted">(${pct}%)</span></span>
-                      <span class="bold tabular">NT$${fmt(amt)}</span>
-                    </div>
-                    <div class="prog-track" style="height:6px;"><div class="prog-fill" style="width:${pct}%; background:var(--accent);"></div></div>
-                  </div>
-                `;
-              }).join("")}
-            </div>
-          </section>
-        ` : ""}
-
-        <section class="card fade-up">
-          <div class="row between" style="margin-bottom:12px;">
-            <span class="md xbold">📈 近六個月收支趨勢</span>
-            <div class="row gap-2 xs muted">
-              <span><i style="display:inline-block; width:8px; height:8px; border-radius:2px; background:var(--income); margin-right:3px;"></i>收入</span>
-              <span><i style="display:inline-block; width:8px; height:8px; border-radius:2px; background:var(--expense); margin-right:3px;"></i>支出</span>
-            </div>
+                  `;
+                }).join("")}
+              </div>
+            </section>
           </div>
-          <div style="display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; align-items:end; height:128px; padding-top:8px;">
-            ${trend.map(d => {
-              const ih = Math.max(4, Math.round((d.inc / maxBar) * 86));
-              const eh = Math.max(4, Math.round((d.exp / maxBar) * 86));
-              return `
-                <div style="display:flex; flex-direction:column; align-items:center; gap:5px;">
-                  <div style="display:flex; align-items:flex-end; gap:3px; height:88px;">
-                    <div style="width:10px; height:${ih}px; border-radius:4px 4px 0 0; background:var(--income);" title="${d.ym} 收入 ${fmt(d.inc)}"></div>
-                    <div style="width:10px; height:${eh}px; border-radius:4px 4px 0 0; background:var(--expense);" title="${d.ym} 支出 ${fmt(d.exp)}"></div>
-                  </div>
-                  <span class="xs bold tabular" style="color:${d.ym === state.month ? 'var(--accent-ink)' : 'var(--ink-muted)'};">${Number(d.ym.slice(5))}月</span>
-                </div>
-              `;
-            }).join("")}
-          </div>
-        </section>
+        </div>
       `;
     }
 
@@ -1580,44 +1708,50 @@
       const insts = analyzeInstallments(state.month);
 
       return `
-        <section style="display:flex; flex-direction:column; gap:10px;" class="fade-up">
-          <div class="row between" style="padding:0 4px;">
-            <span class="md xbold">🎯 本月預算管理</span>
-            <span class="xs muted">點擊卡片調整上限</span>
-          </div>
-          ${budgetCards}
-          ${addableCats.length ? `
-            <div class="card" style="padding:12px 14px;">
-              <div class="xs muted bold" style="margin-bottom:8px;">＋ 新增分類預算上限</div>
-              <div class="chips-scroll">
-                ${addableCats.map(c => `<button class="chip" onclick="openBudgetModal('${esc(c)}')">${catMeta(c)[0]} ${esc(c)}</button>`).join("")}
+        <div class="bento-2col">
+          <div class="bento-col">
+            <section style="display:flex; flex-direction:column; gap:10px;" class="fade-up">
+              <div class="row between" style="padding:0 4px;">
+                <span class="md xbold">🎯 本月預算管理</span>
+                <span class="xs muted">點擊卡片調整上限</span>
               </div>
-            </div>
-          ` : ""}
-        </section>
+              ${budgetCards}
+              ${addableCats.length ? `
+                <div class="card" style="padding:12px 14px;">
+                  <div class="xs muted bold" style="margin-bottom:8px;">＋ 新增分類預算上限</div>
+                  <div class="chips-scroll">
+                    ${addableCats.map(c => `<button class="chip" onclick="openBudgetModal('${esc(c)}')">${catMeta(c)[0]} ${esc(c)}</button>`).join("")}
+                  </div>
+                </div>
+              ` : ""}
+            </section>
+          </div>
 
-        <section class="card fade-up" style="display:flex; flex-direction:column; gap:10px;">
-          <div class="row between">
-            <span class="md xbold">💳 分期付款追蹤</span>
-            <span class="xs muted">${insts.length} 筆進行中</span>
-          </div>
-          ${insts.length ? insts.map(g => {
-            const pct = Math.min(100, Math.round((g.paid / g.total) * 100));
-            return `
-              <div style="padding:12px; border-radius:16px; background:var(--surface-bg); border:1px solid var(--line);">
-                <div class="row between xs" style="margin-bottom:6px;">
-                  <span class="bold">${esc(g.title)}</span>
-                  <span class="bold tabular" style="padding:2px 8px; border-radius:99px; background:var(--accent-soft); color:var(--accent-ink);">第 ${g.paid}/${g.total} 期</span>
-                </div>
-                <div class="prog-track" style="height:7px; margin:8px 0;"><div class="prog-fill" style="width:${pct}%; background:var(--accent);"></div></div>
-                <div class="row between xs muted tabular">
-                  <span>每期 NT$${fmt(g.perAmt)} · ${g.endYm} 結清</span>
-                  <span>未繳 <strong style="color:var(--ink);">NT$${fmt(g.remainAmt)}</strong></span>
-                </div>
+          <div class="bento-col">
+            <section class="card fade-up" style="display:flex; flex-direction:column; gap:10px;">
+              <div class="row between">
+                <span class="md xbold">💳 分期付款追蹤</span>
+                <span class="xs muted">${insts.length} 筆進行中</span>
               </div>
-            `;
-          }).join("") : `<div class="xs muted" style="text-align:center; padding:18px 0;">目前沒有進行中的信用卡分期（記一筆時可選 3/6/12 期）</div>`}
-        </section>
+              ${insts.length ? insts.map(g => {
+                const pct = Math.min(100, Math.round((g.paid / g.total) * 100));
+                return `
+                  <div style="padding:12px; border-radius:16px; background:var(--surface-bg); border:1px solid var(--line);">
+                    <div class="row between xs" style="margin-bottom:6px;">
+                      <span class="bold">${esc(g.title)}</span>
+                      <span class="bold tabular" style="padding:2px 8px; border-radius:99px; background:var(--accent-soft); color:var(--accent-ink);">第 ${g.paid}/${g.total} 期</span>
+                    </div>
+                    <div class="prog-track" style="height:7px; margin:8px 0;"><div class="prog-fill" style="width:${pct}%; background:var(--accent);"></div></div>
+                    <div class="row between xs muted tabular">
+                      <span>每期 NT$${fmt(g.perAmt)} · ${g.endYm} 結清</span>
+                      <span>未繳 <strong style="color:var(--ink);">NT$${fmt(g.remainAmt)}</strong></span>
+                    </div>
+                  </div>
+                `;
+              }).join("") : `<div class="xs muted" style="text-align:center; padding:18px 0;">目前沒有進行中的信用卡分期（記一筆時可選 3/6/12 期）</div>`}
+            </section>
+          </div>
+        </div>
       `;
     }
 
