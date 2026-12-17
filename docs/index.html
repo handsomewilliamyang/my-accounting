@@ -14,6 +14,7 @@
 
     /* ========== 主題系統（預設：靜謐午夜深色 Midnight Dark） ========== */
     .app-theme[data-theme="dark"] {
+      color-scheme: dark;
       --page-bg: #07090E;
       --surface-bg: #0B0E14;
       --card-bg: #141925;
@@ -43,6 +44,7 @@
     }
 
     .app-theme[data-theme="pastel"] {
+      color-scheme: light;
       --page-bg: #F4ECE6;
       --surface-bg: #FFF9F5;
       --card-bg: #FFFFFF;
@@ -72,6 +74,7 @@
     }
 
     .app-theme[data-theme="minimal"] {
+      color-scheme: light;
       --page-bg: #ECEEF2;
       --surface-bg: #F7F8FA;
       --card-bg: #FFFFFF;
@@ -99,6 +102,30 @@
       --shadow-card: 0 4px 16px rgba(16, 24, 40, 0.05);
       --shadow-fab: 0 10px 24px rgba(24, 26, 31, 0.34);
     }
+
+    input[type="date"] { cursor: pointer; }
+    input[type="date"]::-webkit-calendar-picker-indicator {
+      cursor: pointer;
+      opacity: 0.92;
+      padding: 4px;
+      border-radius: 6px;
+    }
+    .amt-input {
+      background: transparent;
+      border: 0;
+      outline: none;
+      color: var(--ink);
+      text-align: right;
+      font-family: inherit;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      width: 100%;
+      min-width: 90px;
+      font-variant-numeric: tabular-nums;
+    }
+    .amt-input::placeholder { color: var(--ink-muted); opacity: 0.45; }
+    .amt-box:focus-within { border-color: var(--accent); }
 
     html, body {
       margin: 0;
@@ -670,31 +697,40 @@
               </div>
             </div>
 
-            <!-- Amount Display -->
-            <div class="amt-box">
-              <div class="min-w-0">
+            <!-- Amount Display (直接鍵盤輸入 + 即時四則運算 + 計算機共用) -->
+            <div class="amt-box" style="gap: 10px;">
+              <div class="min-w-0" style="flex-shrink: 0;">
                 <div class="row gap-1 xs muted">
                   <span id="formCatIcon">🍱</span>
                   <span id="formCatName" class="bold" style="color: var(--ink);">伙食</span>
                   <span id="autoTag" class="xs bold" style="display:none; padding: 1px 6px; border-radius: 6px; background: var(--income-soft); color: var(--income);">✨ 自動分類</span>
                 </div>
-                <div id="exprPreview" class="xs muted tabular" style="height: 16px; margin-top: 2px;"></div>
+                <div id="exprPreview" class="xs bold tabular" style="height: 18px; margin-top: 2px; color: var(--accent-ink);"></div>
               </div>
-              <div style="text-align:right;">
+              <div class="row gap-1" style="flex: 1; justify-content: flex-end; min-width: 0;">
                 <span class="sm bold muted">NT$</span>
-                <span id="amtDisplay" class="xbold tabular" style="font-size: 28px; letter-spacing: -0.02em; margin-left: 3px;">0</span>
+                <input id="amtInput" class="amt-input" type="text" inputmode="decimal" autocomplete="off" placeholder="0"
+                  oninput="onAmtDirectInput(this.value)" onkeydown="onAmtKeyDown(event)" />
               </div>
             </div>
 
-            <!-- Note + Date + Pay + Installment -->
-            <input id="noteInput" class="input" type="text" oninput="onNoteChange(this.value)" placeholder="輸入備註（例：星巴克、全聯、中油，自動套用分類規則）" />
+            <!-- Note + Date (點擊整格開日曆 + 今天/昨天快選) + Pay -->
+            <input id="noteInput" class="input" type="text" oninput="onNoteChange(this.value)"
+              onkeydown="if(event.key==='Enter'){event.preventDefault();submitForm();}"
+              placeholder="輸入備註（例：星巴克、全聯、中油，自動套用分類規則）" />
 
-            <div class="row between gap-2">
-              <input id="dateInput" class="input tabular" type="date" style="width: auto; flex: 1; padding: 7px 10px; font-size: 12px;" />
+            <div class="row between gap-2" style="flex-wrap: wrap;">
+              <div class="row gap-1" style="flex: 1; min-width: 195px;">
+                <input id="dateInput" class="input tabular" type="date"
+                  onclick="openDatePicker(this)"
+                  style="width: auto; flex: 1; padding: 7px 10px; font-size: 13px;" />
+                <button type="button" class="pill-btn" style="padding: 7px 9px;" onclick="setQuickDate(0)">今天</button>
+                <button type="button" class="pill-btn" style="padding: 7px 9px;" onclick="setQuickDate(-1)">昨天</button>
+              </div>
               <div class="row gap-1">
-                <button class="pill-btn pay-opt" data-pay="現金" onclick="setFormPay('現金')">💵 現金</button>
-                <button class="pill-btn pay-opt" data-pay="信用卡" onclick="setFormPay('信用卡')">💳 刷卡</button>
-                <button class="pill-btn pay-opt" data-pay="行動支付" onclick="setFormPay('行動支付')">📱 行動</button>
+                <button type="button" class="pill-btn pay-opt" data-pay="現金" onclick="setFormPay('現金')">💵 現金</button>
+                <button type="button" class="pill-btn pay-opt" data-pay="信用卡" onclick="setFormPay('信用卡')">💳 刷卡</button>
+                <button type="button" class="pill-btn pay-opt" data-pay="行動支付" onclick="setFormPay('行動支付')">📱 行動</button>
               </div>
             </div>
 
@@ -702,38 +738,50 @@
             <div id="instRow" class="row between gap-2 xs" style="padding: 6px 10px; border-radius: 12px; background: var(--card-bg); border: 1px solid var(--line);">
               <span class="muted bold">💳 信用卡分期</span>
               <div class="row gap-1">
-                <button class="chip inst-opt active" data-inst="1" onclick="setFormInst(1)">一次付清</button>
-                <button class="chip inst-opt" data-inst="3" onclick="setFormInst(3)">3期</button>
-                <button class="chip inst-opt" data-inst="6" onclick="setFormInst(6)">6期</button>
-                <button class="chip inst-opt" data-inst="12" onclick="setFormInst(12)">12期</button>
+                <button type="button" class="chip inst-opt active" data-inst="1" onclick="setFormInst(1)">一次付清</button>
+                <button type="button" class="chip inst-opt" data-inst="3" onclick="setFormInst(3)">3期</button>
+                <button type="button" class="chip inst-opt" data-inst="6" onclick="setFormInst(6)">6期</button>
+                <button type="button" class="chip inst-opt" data-inst="12" onclick="setFormInst(12)">12期</button>
               </div>
             </div>
 
             <!-- Category Grid -->
             <div id="catGrid" class="cat-grid"></div>
 
-            <!-- Calculator Numpad -->
-            <div class="numpad">
-              <button class="num-key" onclick="padKey('7')">7</button>
-              <button class="num-key" onclick="padKey('8')">8</button>
-              <button class="num-key" onclick="padKey('9')">9</button>
-              <button class="num-key" onclick="padKey('BACK')">⌫</button>
-
-              <button class="num-key" onclick="padKey('4')">4</button>
-              <button class="num-key" onclick="padKey('5')">5</button>
-              <button class="num-key" onclick="padKey('6')">6</button>
-              <button class="num-key op" onclick="padKey('+')">＋</button>
-
-              <button class="num-key" onclick="padKey('1')">1</button>
-              <button class="num-key" onclick="padKey('2')">2</button>
-              <button class="num-key" onclick="padKey('3')">3</button>
-              <button class="num-key op" onclick="padKey('-')">－</button>
-
-              <button class="num-key xs muted" onclick="padKey('C')">清除</button>
-              <button class="num-key" onclick="padKey('0')">0</button>
-              <button class="num-key sm" onclick="padKey('00')">00</button>
-              <button id="btnSubmitForm" class="num-key submit" onclick="submitForm()">完成記帳</button>
+            <!-- Input Mode Helper Row -->
+            <div class="row between xs muted" style="padding: 0 2px;">
+              <span>⌨️ 金額支援鍵盤直打與 <strong style="color:var(--ink);">+ - * /</strong>（按 Enter 或 = 自動算好）</span>
+              <button type="button" id="btnTogglePad" class="pill-btn" style="padding: 3px 9px;" onclick="toggleNumpad()">隱藏計算機</button>
             </div>
+
+            <!-- Calculator Numpad (支援四則運算 + - × ÷ =) -->
+            <div id="numpadWrap" class="numpad">
+              <button type="button" class="num-key xs muted" onclick="padKey('C')">清除</button>
+              <button type="button" class="num-key op" onclick="padKey('/')">÷</button>
+              <button type="button" class="num-key op" onclick="padKey('*')">×</button>
+              <button type="button" class="num-key" onclick="padKey('BACK')">⌫</button>
+
+              <button type="button" class="num-key" onclick="padKey('7')">7</button>
+              <button type="button" class="num-key" onclick="padKey('8')">8</button>
+              <button type="button" class="num-key" onclick="padKey('9')">9</button>
+              <button type="button" class="num-key op" onclick="padKey('-')">－</button>
+
+              <button type="button" class="num-key" onclick="padKey('4')">4</button>
+              <button type="button" class="num-key" onclick="padKey('5')">5</button>
+              <button type="button" class="num-key" onclick="padKey('6')">6</button>
+              <button type="button" class="num-key op" onclick="padKey('+')">＋</button>
+
+              <button type="button" class="num-key" onclick="padKey('1')">1</button>
+              <button type="button" class="num-key" onclick="padKey('2')">2</button>
+              <button type="button" class="num-key" onclick="padKey('3')">3</button>
+              <button type="button" class="num-key op" onclick="padKey('=')">＝</button>
+
+              <button type="button" class="num-key" onclick="padKey('0')">0</button>
+              <button type="button" class="num-key sm" onclick="padKey('00')">00</button>
+              <button type="button" class="num-key" onclick="padKey('.')">.</button>
+              <button type="button" id="btnSubmitForm" class="num-key submit" onclick="submitForm()">完成記帳</button>
+            </div>
+            <button type="button" id="btnCompactSubmit" class="pill-btn solid" style="display:none; width:100%; justify-content:center; padding:12px; font-size:15px;" onclick="submitForm()">完成記帳</button>
           </div>
         </div>
       </div>
@@ -767,6 +815,9 @@
                 <button class="pill-btn solid" style="flex:1; justify-content:center; padding:9px;" onclick="saveCloudConfig()">儲存並立即同步</button>
                 <button class="pill-btn" style="padding:9px 12px;" onclick="disconnectCloud()">切回示範</button>
               </div>
+              <button id="btnCopySyncLink" class="pill-btn accent" style="display:none; justify-content:center; padding:9px;" onclick="copyDeviceTransferLink()">
+                📱 複製「一鍵換機同步連結」（新手機／新電腦點開即登入）
+              </button>
             </div>
 
             <!-- Theme Selector -->
@@ -1813,8 +1864,38 @@
       mutateCloud({ action: "add", items }, `📌 已一鍵補登 ${items.length} 筆固定支出`);
     }
 
-    // ===================== 快速記帳抽屜 + 計算機 =====================
+    // ===================== 快速記帳抽屜 + 鍵盤與計算機雙模式 =====================
     let form = { editId: null, orig: null, type: "支出", category: "伙食", pay: "行動支付", date: todayISO(), note: "", expr: "", inst: 1, autoMatched: false };
+    let numpadHidden = false;
+    try { numpadHidden = localStorage.getItem("rich_pwa_hidepad") === "1"; } catch (_) {}
+
+    function openDatePicker(el) {
+      try { if (el && typeof el.showPicker === "function") el.showPicker(); } catch (_) {}
+    }
+
+    function setQuickDate(offsetDays) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      form.date = iso;
+      document.getElementById("dateInput").value = iso;
+    }
+
+    function applyNumpadVisibility() {
+      const wrap = document.getElementById("numpadWrap");
+      const btn = document.getElementById("btnTogglePad");
+      const compactBtn = document.getElementById("btnCompactSubmit");
+      if (!wrap || !btn || !compactBtn) return;
+      wrap.style.display = numpadHidden ? "none" : "grid";
+      compactBtn.style.display = numpadHidden ? "inline-flex" : "none";
+      btn.textContent = numpadHidden ? "顯示計算機" : "隱藏計算機";
+    }
+
+    function toggleNumpad() {
+      numpadHidden = !numpadHidden;
+      try { localStorage.setItem("rich_pwa_hidepad", numpadHidden ? "1" : "0"); } catch (_) {}
+      applyNumpadVisibility();
+    }
 
     function openAddSheet(editId = null, presetDate = null) {
       if (editId) {
@@ -1837,12 +1918,23 @@
       document.getElementById("noteInput").value = form.note;
       document.getElementById("dateInput").value = form.date;
       document.getElementById("btnDelEntry").style.display = form.editId ? "inline-flex" : "none";
-      document.getElementById("btnSubmitForm").textContent = form.editId ? "儲存修改" : "完成記帳";
+      const submitLabel = form.editId ? "儲存修改" : "完成記帳";
+      document.getElementById("btnSubmitForm").textContent = submitLabel;
+      document.getElementById("btnCompactSubmit").textContent = submitLabel;
+      applyNumpadVisibility();
       renderFormUI();
 
       const ov = document.getElementById("addOverlay");
       ov.classList.add("show");
       requestAnimationFrame(() => ov.classList.add("open"));
+
+      // 電腦版自動聚焦金額欄，打開就能直接用鍵盤打數字與 +-*/
+      if (window.innerWidth >= 820) {
+        setTimeout(() => {
+          const inp = document.getElementById("amtInput");
+          if (inp) { inp.focus(); inp.select(); }
+        }, 120);
+      }
     }
 
     function closeAddSheet() {
@@ -1882,32 +1974,133 @@
       if (form.autoMatched) { form.autoMatched = false; renderFormUI(); }
     }
 
-    function evalExpr(expr) {
-      const clean = String(expr || "").replace(/[^0-9+\-]/g, "");
-      if (!clean) return 0;
-      const toks = clean.match(/[+-]?\d+/g);
-      return toks ? Math.max(0, toks.reduce((s, t) => s + Number(t), 0)) : 0;
+    // 安全四則運算解析器（支援 + - * / × ÷ 小數與括號，不用 eval）
+    function evalExpr(raw) {
+      let s = String(raw || "")
+        .replace(/,/g, "")
+        .replace(/[×xX＊]/g, "*")
+        .replace(/[÷／]/g, "/")
+        .replace(/[＋]/g, "+")
+        .replace(/[－−]/g, "-")
+        .replace(/[^0-9+\-*/().]/g, "")
+        .replace(/[+\-*/.]+$/, "");
+      if (!s) return 0;
+
+      let pos = 0;
+      function parseExpr() {
+        let v = parseTerm();
+        while (pos < s.length && (s[pos] === "+" || s[pos] === "-")) {
+          const op = s[pos++];
+          const r = parseTerm();
+          v = op === "+" ? v + r : v - r;
+        }
+        return v;
+      }
+      function parseTerm() {
+        let v = parseFactor();
+        while (pos < s.length && (s[pos] === "*" || s[pos] === "/")) {
+          const op = s[pos++];
+          const r = parseFactor();
+          if (op === "*") v = v * r;
+          else v = r === 0 ? v : v / r;
+        }
+        return v;
+      }
+      function parseFactor() {
+        if (s[pos] === "+") { pos++; return parseFactor(); }
+        if (s[pos] === "-") { pos++; return -parseFactor(); }
+        if (s[pos] === "(") {
+          pos++;
+          const v = parseExpr();
+          if (s[pos] === ")") pos++;
+          return v;
+        }
+        const start = pos;
+        while (pos < s.length && /[0-9.]/.test(s[pos])) pos++;
+        const num = parseFloat(s.slice(start, pos));
+        return isFinite(num) ? num : 0;
+      }
+
+      try {
+        const res = parseExpr();
+        if (!isFinite(res) || res <= 0) return 0;
+        return Math.round(res);
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    function hasOperator(s) {
+      return /[+\-*/×÷]/.test(String(s || "").replace(/^-/, ""));
+    }
+
+    function onAmtDirectInput(val) {
+      // 允許直接輸入數字與 + - * / × ÷ . ( )，將全形符號轉半形
+      const cleaned = String(val || "")
+        .replace(/[＋]/g, "+")
+        .replace(/[－−]/g, "-")
+        .replace(/[×＊]/g, "*")
+        .replace(/[÷／]/g, "/")
+        .replace(/[^0-9+\-*/().]/g, "");
+      form.expr = cleaned;
+      const inp = document.getElementById("amtInput");
+      if (inp && inp.value !== cleaned) inp.value = cleaned;
+      renderAmtUI(true);
+    }
+
+    function resolveExprToAmount() {
+      const val = evalExpr(form.expr);
+      form.expr = val > 0 ? String(val) : "";
+      renderAmtUI(false);
+    }
+
+    function onAmtKeyDown(ev) {
+      if (ev.key === "=" || ev.key === "＝") {
+        ev.preventDefault();
+        resolveExprToAmount();
+        return;
+      }
+      if (ev.key === "Enter") {
+        ev.preventDefault();
+        if (hasOperator(form.expr)) {
+          resolveExprToAmount();
+        } else {
+          submitForm();
+        }
+      }
     }
 
     function padKey(k) {
       if (k === "C") form.expr = "";
       else if (k === "BACK") form.expr = form.expr.slice(0, -1);
-      else if (k === "+" || k === "-") {
+      else if (k === "=") { resolveExprToAmount(); return; }
+      else if (k === "+" || k === "-" || k === "*" || k === "/") {
         if (!form.expr) return;
-        form.expr = /[+-]$/.test(form.expr) ? form.expr.slice(0, -1) + k : form.expr + k;
+        form.expr = /[+\-*/]$/.test(form.expr) ? form.expr.slice(0, -1) + k : form.expr + k;
+      } else if (k === ".") {
+        const lastNum = form.expr.split(/[+\-*/]/).pop() || "";
+        if (lastNum.includes(".")) return;
+        form.expr += form.expr && /\d$/.test(form.expr) ? "." : "0.";
       } else {
-        if (form.expr.length >= 14) return;
+        if (form.expr.length >= 24) return;
         form.expr = form.expr === "0" ? (k === "00" ? "0" : k) : form.expr + k;
       }
-      renderAmtUI();
+      renderAmtUI(false);
     }
 
-    function renderAmtUI() {
+    function renderAmtUI(fromInput = false) {
       const val = evalExpr(form.expr);
-      document.getElementById("amtDisplay").textContent = fmt(val);
+      const inp = document.getElementById("amtInput");
+      if (inp && !fromInput) {
+        inp.value = form.expr;
+      }
       let sub = "";
-      if (/[+-]/.test(form.expr)) sub = `算式：${form.expr} = ${fmt(val)}`;
-      else if (form.inst > 1 && val > 0) sub = `分 ${form.inst} 期 · 每期約 NT$${fmt(Math.round(val / form.inst))}`;
+      if (hasOperator(form.expr)) {
+        const pretty = form.expr.replace(/\*/g, "×").replace(/\//g, "÷");
+        sub = `${pretty} = NT$${fmt(val)}`;
+      } else if (form.inst > 1 && val > 0) {
+        sub = `分 ${form.inst} 期 · 每期約 NT$${fmt(Math.round(val / form.inst))}`;
+      }
       document.getElementById("exprPreview").textContent = sub;
     }
 
@@ -1925,12 +2118,12 @@
 
       const cats = form.type === "支出" ? state.categories.expense : state.categories.income;
       document.getElementById("catGrid").innerHTML = cats.map(c => `
-        <button class="cat-cell ${c === form.category ? 'active' : ''}" onclick="setFormCat('${esc(c)}')">
+        <button type="button" class="cat-cell ${c === form.category ? 'active' : ''}" onclick="setFormCat('${esc(c)}')">
           <span style="font-size:17px; line-height:1;">${catMeta(c)[0]}</span>
           <span class="truncate" style="max-width:100%;">${esc(c.replace("每月固定費用", "固定"))}</span>
         </button>
       `).join("");
-      renderAmtUI();
+      renderAmtUI(false);
     }
 
     function submitForm() {
@@ -1995,7 +2188,7 @@
       mutateCloud({ action: "delete", row: form.orig.row, expected: form.orig }, "🗑️ 已刪除該筆紀錄");
     }
 
-    // ===================== 設定抽屜 =====================
+    // ===================== 設定抽屜 & 一鍵換機同步連結 =====================
     function openSettingsSheet() {
       document.getElementById("cfgUrl").value = cfg.url || "";
       document.getElementById("cfgToken").value = cfg.token || "";
@@ -2003,14 +2196,17 @@
       document.getElementById("cfgGoal").value = state.config["儲蓄目標"] || "";
 
       const pill = document.getElementById("connStatePill");
+      const copyBtn = document.getElementById("btnCopySyncLink");
       if (isCloudConnected()) {
         pill.textContent = "已連線";
         pill.style.background = "var(--income-soft)";
         pill.style.color = "var(--income)";
+        if (copyBtn) copyBtn.style.display = "inline-flex";
       } else {
         pill.textContent = "未綁定";
         pill.style.background = "var(--warn-soft)";
         pill.style.color = "var(--warn)";
+        if (copyBtn) copyBtn.style.display = "none";
       }
 
       renderSettingsManagers();
@@ -2024,6 +2220,46 @@
       const ov = document.getElementById("settingsOverlay");
       ov.classList.remove("open");
       setTimeout(() => ov.classList.remove("show"), 240);
+    }
+
+    function copyDeviceTransferLink() {
+      if (!isCloudConnected()) {
+        showToast("⚠️ 請先綁定試算表後再產生換機連結", "#B45309");
+        return;
+      }
+      try {
+        const json = JSON.stringify({ u: cfg.url, t: cfg.token, th: cfg.theme || "dark" });
+        const b64 = btoa(unescape(encodeURIComponent(json))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        const base = `${location.origin}${location.pathname}`;
+        const link = `${base}#setup=${b64}`;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(link).then(() => {
+            showToast("📋 已複製換機連結！傳到新手機／新電腦點開即自動同步（請勿外傳）", "#15803D");
+          }).catch(() => prompt("請手動複製下方換機專屬連結（請勿外傳）：", link));
+        } else {
+          prompt("請手動複製下方換機專屬連結（請勿外傳）：", link);
+        }
+      } catch (err) {
+        showToast("⚠️ 產生連結失敗：" + err.message, "#B91C1C");
+      }
+    }
+
+    function tryImportSetupHash() {
+      if (!location.hash || !location.hash.startsWith("#setup=")) return false;
+      try {
+        let b64 = location.hash.slice("#setup=".length).replace(/-/g, "+").replace(/_/g, "/");
+        while (b64.length % 4) b64 += "=";
+        const parsed = JSON.parse(decodeURIComponent(escape(atob(b64))));
+        if (parsed && parsed.u && parsed.u.startsWith("https://") && parsed.t) {
+          cfg.url = parsed.u;
+          cfg.token = parsed.t;
+          if (parsed.th) cfg.theme = parsed.th;
+          saveCfg();
+          history.replaceState(null, "", location.pathname + location.search);
+          return true;
+        }
+      } catch (_) {}
+      return false;
     }
 
     function renderSettingsManagers() {
@@ -2141,17 +2377,28 @@
       showToast("📥 已匯出 CSV 帳本", "#15803D");
     }
 
+    // ESC 鍵關閉彈窗
+    window.addEventListener("keydown", (ev) => {
+      if (ev.key === "Escape") {
+        closeAddSheet();
+        closeSettingsSheet();
+        closeBudgetModal();
+      }
+    });
+
     // ===================== 啟動初始化 & Service Worker =====================
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
     }
     window.addEventListener("online", () => { if (queue.length) flushOfflineQueue(); });
 
+    const importedByLink = tryImportSetupHash();
     renderChrome();
     render();
     if (isCloudConnected()) {
       updateSyncUI(state.lastSync ? `快取載入 · 上次 ${state.lastSync}` : "快取載入 · 準備同步", "var(--income)", false);
-      syncFromCloud(false);
+      syncFromCloud(importedByLink);
+      if (importedByLink) showToast("🎉 已透過換機連結自動綁定 Google 試算表！", "#15803D");
     } else {
       updateSyncUI("深色極速體驗模式（0.1s 秒開）", "var(--accent)", false);
     }
