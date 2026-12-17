@@ -634,6 +634,7 @@
 
           <div class="row gap-2">
             <button class="desk-add-btn" onclick="openAddSheet()">＋ 記一筆</button>
+            <button id="btnPrivacy" class="icon-btn" onclick="togglePrivacy()" title="隱私模式（隱藏／顯示金額）">👁️</button>
             <button id="btnSync" class="icon-btn" onclick="syncFromCloud(true)" title="立即同步試算表">↻</button>
             <button class="icon-btn" onclick="openSettingsSheet()" title="連線與系統設定">⚙️</button>
           </div>
@@ -868,6 +869,49 @@
               </div>
               <button class="pill-btn accent" style="justify-content:center; padding:8px;" onclick="addRuleItem()">＋ 新增分類規則</button>
             </div>
+
+            <!-- Custom Categories Manager -->
+            <div class="card" style="padding: 14px; display:flex; flex-direction:column; gap:10px;">
+              <div class="row between">
+                <span class="sm xbold">🏷️ 自訂分類管理</span>
+                <div class="seg">
+                  <button id="catTabExp" class="active" onclick="setCatMgrTab('expense')">支出</button>
+                  <button id="catTabInc" onclick="setCatMgrTab('income')">收入</button>
+                </div>
+              </div>
+              <div id="catMgrList" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+              <div class="row gap-1">
+                <input id="newCatName" class="input xs" placeholder="輸入新分類名稱（如：寵物、健身、股息）" style="flex:1; padding:8px;"
+                  onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomCategory();}" />
+                <button class="pill-btn solid" style="padding:8px 14px;" onclick="addCustomCategory()">新增</button>
+              </div>
+              <div class="xs muted">系統預設保底分類（其他支出、每月固定費用、其他收入）無法刪除，其餘均可自由增刪。</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Triage Inbox Modal (其他支出快速整理箱) -->
+      <div id="triageOverlay" class="overlay">
+        <div class="backdrop" onclick="closeTriageSheet()"></div>
+        <div class="sheet">
+          <div class="handle"></div>
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            <div class="row between">
+              <div>
+                <div class="md xbold">🔍「其他支出」快速整理箱</div>
+                <div class="xs muted">一鍵改分類，順手記進自動規則，下次刷卡永久自動歸類！</div>
+              </div>
+              <button class="icon-btn" onclick="closeTriageSheet()">✕</button>
+            </div>
+            <div class="row between xs">
+              <div class="seg">
+                <button id="triageScopeMonth" class="active" onclick="setTriageScope(false)">本月待分類</button>
+                <button id="triageScopeAll" onclick="setTriageScope(true)">全部月份</button>
+              </div>
+              <span id="triageCountLabel" class="muted bold"></span>
+            </div>
+            <div id="triageList" style="display:flex; flex-direction:column; gap:10px;"></div>
           </div>
         </div>
       </div>
@@ -954,7 +998,7 @@
       return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     }
 
-    let cfg = { url: "", token: "", theme: "dark" };
+    let cfg = { url: "", token: "", theme: "dark", privacy: false };
     let queue = [];
     let state = {
       tab: "home",
@@ -1019,7 +1063,8 @@
     }
 
     // ===================== 工具函數 =====================
-    const fmt = (n) => Math.round(Number(n) || 0).toLocaleString("en-US");
+    const fmtRaw = (n) => Math.round(Number(n) || 0).toLocaleString("en-US");
+    const fmt = (n) => cfg.privacy ? "••••" : fmtRaw(n);
     const ymOf = (d) => String(d || "").slice(0, 7);
     const catMeta = (c) => CAT_STYLE[c] || ["🏷️", "#94A3B8"];
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
@@ -1184,6 +1229,14 @@
       render();
     }
 
+    function togglePrivacy() {
+      cfg.privacy = !cfg.privacy;
+      saveCfg();
+      renderChrome();
+      render();
+      showToast(cfg.privacy ? "🙈 已開啟隱私模式（所有金額已遮蔽）" : "👁️ 已關閉隱私模式（顯示金額）", "#1D2434");
+    }
+
     function setTab(tab) {
       state.tab = tab;
       state.donutCat = null;
@@ -1215,6 +1268,13 @@
       document.getElementById("appRoot").setAttribute("data-theme", cfg.theme || "dark");
       const metaTheme = document.querySelector('meta[name="theme-color"]');
       if (metaTheme) metaTheme.content = cfg.theme === "dark" ? "#0B0E14" : (cfg.theme === "pastel" ? "#FFF9F5" : "#F7F8FA");
+
+      const pBtn = document.getElementById("btnPrivacy");
+      if (pBtn) {
+        pBtn.textContent = cfg.privacy ? "🙈" : "👁️";
+        pBtn.style.background = cfg.privacy ? "var(--accent-soft)" : "var(--card-bg)";
+        pBtn.style.borderColor = cfg.privacy ? "var(--accent)" : "var(--line)";
+      }
 
       document.getElementById("monthLabel").textContent = state.month;
       const ms = getAllMonths();
@@ -1372,6 +1432,25 @@
         </section>
       ` : "";
 
+      // 「其他支出」待分類整理箱提醒
+      const monthUncat = mEntries.filter(e => e.type === "支出" && e.category === "其他支出");
+      const allUncat = state.entries.filter(e => e.type === "支出" && e.category === "其他支出");
+      const triageCardHtml = allUncat.length ? `
+        <section class="card fade-up" style="padding:14px 16px;">
+          <div class="row between gap-2">
+            <div class="min-w-0">
+              <div class="sm xbold">🔍「其他支出」待分類整理箱</div>
+              <div class="xs muted" style="margin-top:2px;">
+                ${monthUncat.length
+                  ? `本月有 <strong style="color:var(--accent-ink);">${monthUncat.length} 筆</strong>待歸類（全部共 ${allUncat.length} 筆）`
+                  : `其他月份還有 <strong style="color:var(--accent-ink);">${allUncat.length} 筆</strong>待歸類`}
+              </div>
+            </div>
+            <button class="pill-btn accent" style="padding:7px 12px; flex-shrink:0;" onclick="openTriageSheet(${monthUncat.length === 0})">立即整理</button>
+          </div>
+        </section>
+      ` : "";
+
       return `
         ${demoBanner}
 
@@ -1401,6 +1480,7 @@
             </section>
 
             ${budgetCardHtml}
+            ${triageCardHtml}
             ${quickActionsHtml}
           </div>
 
@@ -1443,7 +1523,9 @@
         const ds = `${state.month}-${String(d).padStart(2, "0")}`;
         const info = map[ds];
         const sel = state.calDay === ds;
-        const label = info && info.exp > 0 ? `-${info.exp >= 1000 ? (info.exp / 1000).toFixed(1) + "k" : info.exp}` : "·";
+        const label = info && info.exp > 0
+          ? (cfg.privacy ? "••" : `-${info.exp >= 1000 ? (info.exp / 1000).toFixed(1) + "k" : info.exp}`)
+          : "·";
         html += `
           <button class="cal-day ${info ? 'has-data' : ''} ${sel ? 'selected' : ''}" onclick="pickCalDay('${ds}')">
             <span class="xs bold tabular">${d}</span>
@@ -2097,9 +2179,9 @@
       let sub = "";
       if (hasOperator(form.expr)) {
         const pretty = form.expr.replace(/\*/g, "×").replace(/\//g, "÷");
-        sub = `${pretty} = NT$${fmt(val)}`;
+        sub = `${pretty} = NT$${fmtRaw(val)}`;
       } else if (form.inst > 1 && val > 0) {
-        sub = `分 ${form.inst} 期 · 每期約 NT$${fmt(Math.round(val / form.inst))}`;
+        sub = `分 ${form.inst} 期 · 每期約 NT$${fmtRaw(Math.round(val / form.inst))}`;
       }
       document.getElementById("exprPreview").textContent = sub;
     }
@@ -2279,6 +2361,182 @@
 
       document.getElementById("newRuleCat").innerHTML = state.categories.expense
         .map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+      renderCatManager();
+    }
+
+    // ===================== 自訂分類管理（同步至「分類設定」分頁） =====================
+    const PROTECTED_CATS = new Set(["其他支出", "每月固定費用", "其他收入"]);
+    let catMgrTab = "expense";
+
+    function setCatMgrTab(tab) {
+      catMgrTab = tab;
+      document.getElementById("catTabExp").classList.toggle("active", tab === "expense");
+      document.getElementById("catTabInc").classList.toggle("active", tab === "income");
+      renderCatManager();
+    }
+
+    function renderCatManager() {
+      const box = document.getElementById("catMgrList");
+      if (!box) return;
+      const list = catMgrTab === "income" ? state.categories.income : state.categories.expense;
+      box.innerHTML = list.map(c => {
+        const locked = PROTECTED_CATS.has(c);
+        return `
+          <span class="chip" style="display:inline-flex; align-items:center; gap:6px; cursor:default;">
+            <span>${catMeta(c)[0]} ${esc(c)}</span>
+            ${locked ? "" : `<button type="button" onclick="removeCustomCategory('${catMgrTab}', '${esc(c)}')" style="border:0; background:transparent; color:var(--expense); font-weight:800; cursor:pointer; padding:0 2px; line-height:1;">✕</button>`}
+          </span>
+        `;
+      }).join("");
+    }
+
+    function addCustomCategory() {
+      const inp = document.getElementById("newCatName");
+      const name = String(inp.value || "").trim();
+      if (!name) { showToast("⚠️ 請輸入分類名稱", "#B45309"); return; }
+      const list = catMgrTab === "income" ? state.categories.income : state.categories.expense;
+      if (list.includes(name)) { showToast(`⚠️ 分類「${name}」已經存在囉`, "#B45309"); return; }
+      // 放在「其他支出 / 每月固定費用 / 其他收入」之前更順手
+      const tailIdx = list.findIndex(c => PROTECTED_CATS.has(c));
+      if (tailIdx !== -1) list.splice(tailIdx, 0, name);
+      else list.push(name);
+      inp.value = "";
+      saveLocalData();
+      renderSettingsManagers();
+      render();
+      mutateCloud({ action: "save_categories", categories: state.categories }, `🏷️ 已新增分類「${name}」`);
+    }
+
+    function removeCustomCategory(type, name) {
+      if (PROTECTED_CATS.has(name)) return;
+      const list = type === "income" ? state.categories.income : state.categories.expense;
+      const idx = list.indexOf(name);
+      if (idx === -1) return;
+      list.splice(idx, 1);
+      saveLocalData();
+      renderSettingsManagers();
+      render();
+      mutateCloud({ action: "save_categories", categories: state.categories }, `🗑️ 已刪除分類「${name}」`);
+    }
+
+    // ===================== 「其他支出」快速整理箱（含自動學習規則） =====================
+    let triageAllMonths = false;
+
+    function openTriageSheet(allMonths = false) {
+      triageAllMonths = Boolean(allMonths);
+      renderTriageList();
+      const ov = document.getElementById("triageOverlay");
+      ov.classList.add("show");
+      requestAnimationFrame(() => ov.classList.add("open"));
+    }
+
+    function closeTriageSheet() {
+      const ov = document.getElementById("triageOverlay");
+      ov.classList.remove("open");
+      setTimeout(() => ov.classList.remove("show"), 240);
+    }
+
+    function setTriageScope(allFlag) {
+      triageAllMonths = Boolean(allFlag);
+      renderTriageList();
+    }
+
+    function extractMerchantKeyword(note) {
+      let s = String(note || "").trim();
+      if (!s) return "";
+      // 移除常見銀行／行動支付前綴與「刷 XXX 元」字樣，抓出乾淨的店家關鍵字
+      s = s.replace(/^(?:LINE\s*Pay|街口支付|街口|全支付|悠遊付|icash\s*Pay|台灣Pay|LINE\s*Bank信用卡|[\u4e00-\u9fa5A-Za-z0-9]{2,8}信用卡)\s*/i, "");
+      s = s.replace(/刷\s*[0-9,.]+\s*元$/i, "").replace(/\(\d+\/\d+期\)$/, "").trim();
+      if (!s || s === "其他支出" || /^\d+$/.test(s)) return "";
+      return s.slice(0, 18);
+    }
+
+    function renderTriageList() {
+      document.getElementById("triageScopeMonth").classList.toggle("active", !triageAllMonths);
+      document.getElementById("triageScopeAll").classList.toggle("active", triageAllMonths);
+
+      const items = state.entries
+        .filter(e => e.type === "支出" && e.category === "其他支出" && (triageAllMonths || ymOf(e.date) === state.month))
+        .sort((a, b) => b.date.localeCompare(a.date));
+
+      document.getElementById("triageCountLabel").textContent = `剩餘 ${items.length} 筆`;
+      const targetCats = state.categories.expense.filter(c => c !== "其他支出");
+      const box = document.getElementById("triageList");
+
+      if (!items.length) {
+        box.innerHTML = `<div class="card xs muted" style="text-align:center; padding:32px 16px;">🎉 太棒了！目前沒有待分類的「其他支出」！</div>`;
+        return;
+      }
+
+      box.innerHTML = items.map((e, i) => {
+        const kw = extractMerchantKeyword(e.note);
+        const safeId = `tr_${i}`;
+        return `
+          <div class="card" style="padding:13px; display:flex; flex-direction:column; gap:8px;">
+            <div class="row between gap-2">
+              <div class="min-w-0">
+                <div class="sm bold truncate">${esc(e.note || "（無備註）")}</div>
+                <div class="xs muted tabular">${esc(e.date)} · ${esc(e.pay)}</div>
+              </div>
+              <div class="md xbold tabular" style="color:var(--expense); flex-shrink:0;">-NT$${fmt(e.amount)}</div>
+            </div>
+
+            <div class="row gap-2">
+              <select id="${safeId}_cat" class="input xs" style="flex:1; padding:8px;">
+                ${targetCats.map(c => `<option value="${esc(c)}">${catMeta(c)[0]} ${esc(c)}</option>`).join("")}
+              </select>
+              <button type="button" class="pill-btn solid" style="padding:8px 14px; flex-shrink:0;" onclick="applyTriageItem('${esc(e.id)}', '${safeId}')">套用分類</button>
+            </div>
+
+            <div class="row gap-2 xs" style="padding-top:2px;">
+              <label class="row gap-1 muted bold" style="cursor:pointer; flex-shrink:0;">
+                <input id="${safeId}_learn" type="checkbox" ${kw ? "checked" : ""} />
+                <span>✨ 加入自動規則：</span>
+              </label>
+              <input id="${safeId}_kw" class="input xs" type="text" value="${esc(kw)}" placeholder="輸入店家關鍵字（可留空）" style="flex:1; padding:5px 8px;" />
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function applyTriageItem(entryId, safeId) {
+      const entry = state.entries.find(e => e.id === entryId);
+      if (!entry) return;
+      const newCat = document.getElementById(`${safeId}_cat`).value;
+      const learn = document.getElementById(`${safeId}_learn`).checked;
+      const kw = String(document.getElementById(`${safeId}_kw`).value || "").trim();
+
+      const expected = { row: entry.row, date: entry.date, amount: entry.amount, note: entry.note };
+      entry.category = newCat;
+
+      let learnedMsg = "";
+      if (learn && kw) {
+        const existingRule = state.rules.find(r => r.category === newCat);
+        if (existingRule) {
+          const curKws = String(existingRule.keywords || "").split(/[,，、;/|]+/).map(s => s.trim()).filter(Boolean);
+          if (!curKws.some(k => k.toLowerCase() === kw.toLowerCase())) {
+            curKws.push(kw);
+            existingRule.keywords = curKws.join(",");
+          }
+        } else {
+          state.rules.push({ keywords: kw, category: newCat });
+        }
+        learnedMsg = `＋已學習「${kw}」`;
+      }
+
+      saveLocalData();
+      renderTriageList();
+      render();
+
+      mutateCloud({
+        action: "update", row: entry.row, expected,
+        date: entry.date, type: entry.type, category: newCat, amount: entry.amount, pay: entry.pay, note: entry.note
+      }, `✅ 已歸類為「${newCat}」${learnedMsg}`);
+
+      if (learn && kw) {
+        setTimeout(() => mutateCloud({ action: "save_rules", rules: state.rules }, ""), 350);
+      }
     }
 
     function saveCloudConfig() {
@@ -2382,6 +2640,7 @@
       if (ev.key === "Escape") {
         closeAddSheet();
         closeSettingsSheet();
+        closeTriageSheet();
         closeBudgetModal();
       }
     });

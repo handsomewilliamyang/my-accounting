@@ -112,6 +112,11 @@ function doPost(e) {
       return _jsonOut(_handleSaveConfig(data));
     }
 
+    // 10) PWA 儲存自訂分類清單（支出／收入）
+    if (action === "save_categories") {
+      return _jsonOut(_handleSaveCategories(data));
+    }
+
     return _jsonOut({ ok: false, error: "unknown_action" });
   } catch (err) {
     return _jsonOut({ ok: false, error: String(err) });
@@ -415,6 +420,28 @@ function _handleSaveConfig(data) {
     else ws.appendRow([k, v]);
   });
   return { ok: true };
+}
+
+function _handleSaveCategories(data) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ws = _ensureSheet(ss, SHEET_CAT, ["類型", "分類"]);
+  const cats = data.categories && typeof data.categories === "object" ? data.categories : {};
+  const exp = Array.isArray(cats.expense) ? cats.expense : DEFAULT_EXPENSE_CATS;
+  const inc = Array.isArray(cats.income) ? cats.income : DEFAULT_INCOME_CATS;
+  const rows = [["類型", "分類"]];
+  const seenExp = {};
+  for (let i = 0; i < exp.length; i++) {
+    const c = String(exp[i] || "").trim();
+    if (c && !seenExp[c]) { seenExp[c] = true; rows.push(["支出", c]); }
+  }
+  const seenInc = {};
+  for (let i = 0; i < inc.length; i++) {
+    const c = String(inc[i] || "").trim();
+    if (c && !seenInc[c]) { seenInc[c] = true; rows.push(["收入", c]); }
+  }
+  ws.clearContents();
+  ws.getRange(1, 1, rows.length, 2).setValues(rows);
+  return { ok: true, count: rows.length - 1 };
 }
 
 /* ==================== 輔助工具 ==================== */
