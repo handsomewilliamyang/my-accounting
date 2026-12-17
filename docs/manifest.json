@@ -1,0 +1,19 @@
+{
+  "name": "我是有錢人 · 極速記帳",
+  "short_name": "我是有錢人",
+  "description": "極輕量深色模式個人智慧自動記帳 PWA，即時同步 Google 試算表與 Android Tasker",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B0E14",
+  "theme_color": "#0B0E14",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

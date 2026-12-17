@@ -1,0 +1,2026 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B0E14" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>我是有錢人 · 極速記帳</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    /* ========== 主題系統（預設：靜謐午夜深色 Midnight Dark） ========== */
+    .app-theme[data-theme="dark"] {
+      --page-bg: #07090E;
+      --surface-bg: #0B0E14;
+      --card-bg: #141925;
+      --card-soft: #1D2434;
+      --card-hover: #222B3E;
+      --ink: #F2F5FA;
+      --ink-muted: #93A0B8;
+      --line: #232C40;
+      --accent: #FF8A65;
+      --accent-hover: #FF7549;
+      --accent-soft: rgba(255, 138, 101, 0.16);
+      --accent-ink: #FFAB8F;
+      --income: #34D399;
+      --income-soft: rgba(52, 211, 153, 0.15);
+      --expense: #FB7185;
+      --expense-soft: rgba(251, 113, 133, 0.15);
+      --warn: #FBBF24;
+      --warn-soft: rgba(251, 191, 36, 0.15);
+      --hero-bg: linear-gradient(145deg, #1E273B 0%, #141A29 55%, #1A1F31 100%);
+      --hero-border: rgba(255, 138, 101, 0.25);
+      --hero-text: #FFFFFF;
+      --hero-sub: rgba(242, 245, 250, 0.72);
+      --hero-chip: rgba(255, 255, 255, 0.08);
+      --nav-bg: rgba(11, 14, 20, 0.92);
+      --shadow-card: 0 8px 24px rgba(0, 0, 0, 0.34);
+      --shadow-fab: 0 10px 26px rgba(255, 138, 101, 0.38);
+    }
+
+    .app-theme[data-theme="pastel"] {
+      --page-bg: #F4ECE6;
+      --surface-bg: #FFF9F5;
+      --card-bg: #FFFFFF;
+      --card-soft: #FFF1E8;
+      --card-hover: #FFE8DB;
+      --ink: #2D2A32;
+      --ink-muted: #7B7077;
+      --line: #EFE4DC;
+      --accent: #FF7A59;
+      --accent-hover: #F06543;
+      --accent-soft: #FFE7DF;
+      --accent-ink: #C84727;
+      --income: #18865B;
+      --income-soft: #D9F4E8;
+      --expense: #D94E34;
+      --expense-soft: #FFE5D9;
+      --warn: #C78008;
+      --warn-soft: #FFF2C6;
+      --hero-bg: linear-gradient(135deg, #FF8E6E 0%, #FF6B4A 100%);
+      --hero-border: rgba(255, 255, 255, 0.2);
+      --hero-text: #FFFFFF;
+      --hero-sub: rgba(255, 255, 255, 0.88);
+      --hero-chip: rgba(255, 255, 255, 0.2);
+      --nav-bg: rgba(255, 251, 248, 0.94);
+      --shadow-card: 0 6px 20px rgba(120, 74, 52, 0.06);
+      --shadow-fab: 0 10px 24px rgba(255, 122, 89, 0.42);
+    }
+
+    .app-theme[data-theme="minimal"] {
+      --page-bg: #ECEEF2;
+      --surface-bg: #F7F8FA;
+      --card-bg: #FFFFFF;
+      --card-soft: #F0F2F6;
+      --card-hover: #E5E8EF;
+      --ink: #181A1F;
+      --ink-muted: #667085;
+      --line: #E5E7EB;
+      --accent: #181A1F;
+      --accent-hover: #2E323C;
+      --accent-soft: #EAECF0;
+      --accent-ink: #181A1F;
+      --income: #0F766E;
+      --income-soft: #CCFBF1;
+      --expense: #C81E1E;
+      --expense-soft: #FEE2E2;
+      --warn: #B45309;
+      --warn-soft: #FEF3C7;
+      --hero-bg: linear-gradient(135deg, #1E242E 0%, #343C4A 100%);
+      --hero-border: rgba(255, 255, 255, 0.14);
+      --hero-text: #FFFFFF;
+      --hero-sub: rgba(255, 255, 255, 0.8);
+      --hero-chip: rgba(255, 255, 255, 0.15);
+      --nav-bg: rgba(255, 255, 255, 0.95);
+      --shadow-card: 0 4px 16px rgba(16, 24, 40, 0.05);
+      --shadow-fab: 0 10px 24px rgba(24, 26, 31, 0.34);
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: #07090E;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-theme {
+      min-height: 100vh;
+      background: var(--page-bg);
+      color: var(--ink);
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .shell {
+      max-width: 480px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background: var(--surface-bg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 0 48px rgba(0, 0, 0, 0.35);
+    }
+
+    /* ========== 頂部列 ========== */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      padding: max(12px, env(safe-area-inset-top)) 16px 10px;
+      background: var(--nav-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .row { display: flex; align-items: center; }
+    .between { justify-content: space-between; }
+    .gap-1 { gap: 4px; }
+    .gap-2 { gap: 8px; }
+    .gap-3 { gap: 12px; }
+    .min-w-0 { min-width: 0; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tabular { font-variant-numeric: tabular-nums; }
+    .bold { font-weight: 700; }
+    .xbold { font-weight: 800; }
+    .muted { color: var(--ink-muted); }
+    .xs { font-size: 12px; }
+    .sm { font-size: 13px; }
+    .md { font-size: 15px; }
+    .lg { font-size: 18px; }
+
+    .brand-icon {
+      width: 38px; height: 38px; border-radius: 14px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(255, 138, 101, 0.25);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; flex-shrink: 0;
+    }
+
+    .status-dot {
+      width: 7px; height: 7px; border-radius: 99px; display: inline-block; flex-shrink: 0;
+    }
+
+    .icon-btn {
+      width: 34px; height: 34px; border-radius: 12px;
+      background: var(--card-bg); border: 1px solid var(--line);
+      color: var(--ink); font-size: 15px;
+      display: inline-flex; align-items: center; justify-content: center;
+      cursor: pointer; transition: transform 0.1s, background 0.15s;
+    }
+    .icon-btn:active { transform: scale(0.93); background: var(--card-soft); }
+
+    .pill-btn {
+      padding: 6px 11px; border-radius: 12px;
+      border: 1px solid var(--line); background: var(--card-bg);
+      color: var(--ink); font-size: 12px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+    .pill-btn:active { transform: scale(0.95); }
+    .pill-btn.accent {
+      background: var(--accent-soft); color: var(--accent-ink); border-color: rgba(255, 138, 101, 0.35);
+    }
+    .pill-btn.solid {
+      background: var(--accent); color: #0B0E14; border-color: transparent;
+    }
+    .app-theme[data-theme="pastel"] .pill-btn.solid,
+    .app-theme[data-theme="minimal"] .pill-btn.solid { color: #FFFFFF; }
+
+    .month-bar {
+      margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .month-switcher {
+      display: inline-flex; align-items: center; gap: 2px;
+      background: var(--card-bg); border: 1px solid var(--line);
+      border-radius: 13px; padding: 3px 5px;
+    }
+    .month-switcher button {
+      width: 28px; height: 28px; border: 0; border-radius: 9px;
+      background: transparent; color: var(--ink); font-size: 16px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+    }
+    .month-switcher button:active { background: var(--card-soft); }
+    .month-switcher span { font-size: 13px; font-weight: 800; padding: 0 8px; }
+
+    /* ========== 主內容區 ========== */
+    .main {
+      flex: 1;
+      padding: 14px 16px 104px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      padding: 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .hero {
+      background: var(--hero-bg);
+      border: 1px solid var(--hero-border);
+      color: var(--hero-text);
+      border-radius: 26px;
+      padding: 20px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.32);
+      position: relative;
+      overflow: hidden;
+    }
+    .hero::after {
+      content: "";
+      position: absolute; top: -48px; right: -48px;
+      width: 150px; height: 150px; border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 138, 101, 0.22) 0%, transparent 70%);
+      pointer-events: none;
+    }
+    .hero-amt { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; margin-top: 4px; }
+    .hero-chip {
+      background: var(--hero-chip);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      padding: 10px 14px;
+    }
+    .hero-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 16px; }
+    .delta-badge {
+      font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 99px;
+      background: var(--hero-chip); color: var(--hero-text);
+    }
+
+    /* Progress bar */
+    .prog-track {
+      width: 100%; height: 8px; border-radius: 99px;
+      background: var(--card-soft); overflow: hidden;
+    }
+    .prog-fill {
+      height: 100%; border-radius: 99px; transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Entry list row */
+    .entry-list { display: flex; flex-direction: column; }
+    .entry-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 4px; border-bottom: 1px solid var(--line);
+      cursor: pointer; transition: opacity 0.12s;
+    }
+    .entry-row:last-child { border-bottom: 0; padding-bottom: 2px; }
+    .entry-row:first-child { padding-top: 2px; }
+    .entry-row:active { opacity: 0.65; }
+    .cat-avatar {
+      width: 40px; height: 40px; border-radius: 14px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px; flex-shrink: 0;
+      background: var(--card-soft);
+      border: 1px solid var(--line);
+    }
+
+    /* Segmented toggle */
+    .seg {
+      display: inline-flex; gap: 4px; padding: 3px;
+      background: var(--card-soft); border-radius: 12px;
+    }
+    .seg button {
+      border: 0; border-radius: 9px; padding: 5px 12px;
+      font-size: 12px; font-weight: 700; cursor: pointer;
+      background: transparent; color: var(--ink-muted); transition: all 0.15s;
+    }
+    .seg button.active {
+      background: var(--card-bg); color: var(--ink);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
+    }
+
+    /* Calendar */
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+    .cal-day {
+      border: 1px solid transparent; border-radius: 12px;
+      padding: 6px 2px; min-height: 48px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: transparent; color: var(--ink); cursor: pointer; transition: all 0.12s;
+    }
+    .cal-day.has-data { background: var(--card-soft); border-color: var(--line); }
+    .cal-day.selected { background: var(--accent); color: #0B0E14; border-color: var(--accent); }
+    .app-theme[data-theme="pastel"] .cal-day.selected,
+    .app-theme[data-theme="minimal"] .cal-day.selected { color: #FFFFFF; }
+
+    /* Inputs & chips */
+    .input {
+      width: 100%; padding: 10px 12px; border-radius: 13px;
+      background: var(--surface-bg); border: 1px solid var(--line);
+      color: var(--ink); font-size: 13px; outline: none; font-family: inherit;
+    }
+    .input:focus { border-color: var(--accent); }
+    .chips-scroll {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .chips-scroll::-webkit-scrollbar { display: none; }
+    .chip {
+      padding: 5px 11px; border-radius: 99px; font-size: 12px; font-weight: 700;
+      white-space: nowrap; cursor: pointer;
+      background: var(--surface-bg); color: var(--ink-muted); border: 1px solid var(--line);
+    }
+    .chip.active {
+      background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent);
+    }
+
+    /* ========== 底部原生導覽列 + 懸浮 + 鈕 ========== */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0; left: 50%; transform: translateX(-50%);
+      width: 100%; max-width: 480px; z-index: 30;
+      padding: 6px 12px max(10px, env(safe-area-inset-bottom));
+      background: var(--nav-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid var(--line);
+      display: grid; grid-template-columns: repeat(5, 1fr); align-items: end;
+    }
+    .nav-item {
+      border: 0; background: transparent; color: var(--ink-muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      padding: 4px 0; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .nav-item .ico { font-size: 19px; line-height: 1; }
+    .nav-item.active { color: var(--accent); }
+
+    .fab-wrap { display: flex; flex-direction: column; align-items: center; margin-top: -26px; }
+    .fab {
+      width: 54px; height: 54px; border-radius: 18px; border: 0;
+      background: var(--accent); color: #0B0E14;
+      font-size: 28px; font-weight: 800; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: var(--shadow-fab); cursor: pointer;
+      transition: transform 0.12s;
+    }
+    .app-theme[data-theme="pastel"] .fab,
+    .app-theme[data-theme="minimal"] .fab { color: #FFFFFF; }
+    .fab:active { transform: scale(0.92); }
+
+    /* ========== 底部抽屜（快速記帳 + 設定） ========== */
+    .overlay {
+      position: fixed; inset: 0; z-index: 50; display: none;
+    }
+    .overlay.show { display: block; }
+    .backdrop {
+      position: absolute; inset: 0;
+      background: rgba(4, 6, 10, 0.65);
+      backdrop-filter: blur(5px);
+    }
+    .sheet {
+      position: fixed; bottom: 0; left: 50%;
+      transform: translate(-50%, 100%);
+      width: 100%; max-width: 480px; max-height: 92vh;
+      background: var(--surface-bg);
+      border-top: 1px solid var(--line);
+      border-radius: 26px 26px 0 0;
+      overflow-y: auto; scrollbar-width: none;
+      padding: 8px 16px max(20px, env(safe-area-inset-bottom));
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sheet::-webkit-scrollbar { display: none; }
+    .overlay.open .sheet { transform: translate(-50%, 0); }
+    .handle {
+      width: 38px; height: 4px; border-radius: 99px;
+      background: var(--ink-muted); opacity: 0.35; margin: 2px auto 12px;
+    }
+
+    .amt-box {
+      background: var(--card-bg); border: 1.5px solid var(--line);
+      border-radius: 18px; padding: 12px 14px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .cat-grid {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+      max-height: 146px; overflow-y: auto; scrollbar-width: none; padding: 2px 0;
+    }
+    .cat-grid::-webkit-scrollbar { display: none; }
+    .cat-cell {
+      background: var(--card-bg); border: 1.5px solid var(--line);
+      border-radius: 13px; padding: 7px 4px;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      color: var(--ink); font-size: 12px; font-weight: 700; cursor: pointer;
+      transition: all 0.12s;
+    }
+    .cat-cell.active {
+      border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink);
+    }
+
+    .numpad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+    .num-key {
+      border: 1px solid var(--line); background: var(--card-bg); color: var(--ink);
+      border-radius: 14px; padding: 12px 0; font-size: 17px; font-weight: 700;
+      cursor: pointer; user-select: none; transition: transform 0.08s, background 0.1s;
+    }
+    .num-key:active { transform: scale(0.93); background: var(--card-soft); }
+    .num-key.op { color: var(--accent-ink); }
+    .num-key.submit {
+      background: var(--accent); color: #0B0E14; border-color: transparent; font-size: 14px; font-weight: 800;
+    }
+    .app-theme[data-theme="pastel"] .num-key.submit,
+    .app-theme[data-theme="minimal"] .num-key.submit { color: #FFFFFF; }
+
+    /* Center modal (Budget edit) */
+    .center-modal {
+      position: fixed; inset: 0; z-index: 60;
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .center-modal.show { display: flex; }
+    .modal-card {
+      position: relative; z-index: 1; width: 100%; max-width: 360px;
+      background: var(--card-bg); border: 1px solid var(--line);
+      border-radius: 24px; padding: 20px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed; top: 72px; left: 50%;
+      transform: translate(-50%, -10px);
+      z-index: 80; max-width: 420px; width: calc(100% - 32px);
+      pointer-events: none; opacity: 0; transition: all 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .toast-box {
+      padding: 10px 14px; border-radius: 15px;
+      font-size: 12px; font-weight: 700; color: #FFFFFF;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+      display: flex; align-items: center; gap: 8px;
+    }
+
+    /* Demo Banner */
+    .demo-banner {
+      background: var(--accent-soft);
+      border: 1px solid rgba(255, 138, 101, 0.35);
+      border-radius: 16px; padding: 10px 13px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+
+    @keyframes spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    .spinning { animation: spin 0.7s linear infinite; }
+    @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .fade-up { animation: fadeUp 0.2s ease-out both; }
+  </style>
+</head>
+<body>
+  <div id="appRoot" class="app-theme" data-theme="dark">
+    <div class="shell">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="row between gap-2">
+          <div class="row gap-2 min-w-0">
+            <div class="brand-icon">💰</div>
+            <div class="min-w-0">
+              <div class="row gap-2">
+                <span class="md xbold truncate">我是有錢人</span>
+                <span id="modeBadge" class="xs bold" style="padding: 1px 7px; border-radius: 99px; background: var(--income-soft); color: var(--income);">深色 PWA</span>
+              </div>
+              <div class="row gap-1 xs muted" style="margin-top: 1px;">
+                <span id="syncDot" class="status-dot" style="background: var(--income);"></span>
+                <span id="syncStatus" class="truncate">極速快取就緒</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="row gap-1">
+            <button id="btnSync" class="icon-btn" onclick="syncFromCloud(true)" title="立即同步試算表">↻</button>
+            <button class="icon-btn" onclick="openSettingsSheet()" title="連線與系統設定">⚙️</button>
+          </div>
+        </div>
+
+        <div class="month-bar">
+          <div class="month-switcher">
+            <button id="btnPrevM" onclick="shiftMonth(-1)" aria-label="上個月">‹</button>
+            <span id="monthLabel" class="tabular">2026-12</span>
+            <button id="btnNextM" onclick="shiftMonth(1)" aria-label="下個月">›</button>
+          </div>
+          <div class="row gap-1">
+            <button id="btnBackToday" class="pill-btn" style="display:none;" onclick="goTodayMonth()">回本月</button>
+            <button id="btnQueueBadge" class="pill-btn accent" style="display:none;" onclick="flushOfflineQueue()">⏳ 待傳 0</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Viewport -->
+      <main id="mainView" class="main"></main>
+
+      <!-- Bottom Navigation -->
+      <nav class="bottom-nav">
+        <button class="nav-item active" data-tab="home" onclick="setTab('home')">
+          <span class="ico">🏠</span><span>總覽</span>
+        </button>
+        <button class="nav-item" data-tab="list" onclick="setTab('list')">
+          <span class="ico">📋</span><span>明細</span>
+        </button>
+        <div class="fab-wrap">
+          <button class="fab" onclick="openAddSheet()" aria-label="快速記帳">＋</button>
+          <span class="xs bold" style="color: var(--accent-ink); margin-top: 3px;">記一筆</span>
+        </div>
+        <button class="nav-item" data-tab="chart" onclick="setTab('chart')">
+          <span class="ico">📊</span><span>圖表</span>
+        </button>
+        <button class="nav-item" data-tab="budget" onclick="setTab('budget')">
+          <span class="ico">🎯</span><span>預算</span>
+        </button>
+      </nav>
+
+      <!-- Toast -->
+      <div id="toast" class="toast">
+        <div id="toastBox" class="toast-box"></div>
+      </div>
+
+      <!-- Quick Add / Edit Bottom Sheet -->
+      <div id="addOverlay" class="overlay">
+        <div class="backdrop" onclick="closeAddSheet()"></div>
+        <div class="sheet">
+          <div class="handle"></div>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <div class="row between">
+              <div class="seg">
+                <button id="segExp" class="active" onclick="setFormType('支出')">💸 支出</button>
+                <button id="segInc" onclick="setFormType('收入')">💰 收入</button>
+              </div>
+              <div class="row gap-2">
+                <button id="btnDelEntry" class="pill-btn" style="display:none; background: var(--expense-soft); color: var(--expense); border-color: transparent;" onclick="deleteCurrentEntry()">刪除</button>
+                <button class="icon-btn" onclick="closeAddSheet()">✕</button>
+              </div>
+            </div>
+
+            <!-- Amount Display -->
+            <div class="amt-box">
+              <div class="min-w-0">
+                <div class="row gap-1 xs muted">
+                  <span id="formCatIcon">🍱</span>
+                  <span id="formCatName" class="bold" style="color: var(--ink);">伙食</span>
+                  <span id="autoTag" class="xs bold" style="display:none; padding: 1px 6px; border-radius: 6px; background: var(--income-soft); color: var(--income);">✨ 自動分類</span>
+                </div>
+                <div id="exprPreview" class="xs muted tabular" style="height: 16px; margin-top: 2px;"></div>
+              </div>
+              <div style="text-align:right;">
+                <span class="sm bold muted">NT$</span>
+                <span id="amtDisplay" class="xbold tabular" style="font-size: 28px; letter-spacing: -0.02em; margin-left: 3px;">0</span>
+              </div>
+            </div>
+
+            <!-- Note + Date + Pay + Installment -->
+            <input id="noteInput" class="input" type="text" oninput="onNoteChange(this.value)" placeholder="輸入備註（例：星巴克、全聯、中油，自動套用分類規則）" />
+
+            <div class="row between gap-2">
+              <input id="dateInput" class="input tabular" type="date" style="width: auto; flex: 1; padding: 7px 10px; font-size: 12px;" />
+              <div class="row gap-1">
+                <button class="pill-btn pay-opt" data-pay="現金" onclick="setFormPay('現金')">💵 現金</button>
+                <button class="pill-btn pay-opt" data-pay="信用卡" onclick="setFormPay('信用卡')">💳 刷卡</button>
+                <button class="pill-btn pay-opt" data-pay="行動支付" onclick="setFormPay('行動支付')">📱 行動</button>
+              </div>
+            </div>
+
+            <!-- Installment Row (only when adding expense) -->
+            <div id="instRow" class="row between gap-2 xs" style="padding: 6px 10px; border-radius: 12px; background: var(--card-bg); border: 1px solid var(--line);">
+              <span class="muted bold">💳 信用卡分期</span>
+              <div class="row gap-1">
+                <button class="chip inst-opt active" data-inst="1" onclick="setFormInst(1)">一次付清</button>
+                <button class="chip inst-opt" data-inst="3" onclick="setFormInst(3)">3期</button>
+                <button class="chip inst-opt" data-inst="6" onclick="setFormInst(6)">6期</button>
+                <button class="chip inst-opt" data-inst="12" onclick="setFormInst(12)">12期</button>
+              </div>
+            </div>
+
+            <!-- Category Grid -->
+            <div id="catGrid" class="cat-grid"></div>
+
+            <!-- Calculator Numpad -->
+            <div class="numpad">
+              <button class="num-key" onclick="padKey('7')">7</button>
+              <button class="num-key" onclick="padKey('8')">8</button>
+              <button class="num-key" onclick="padKey('9')">9</button>
+              <button class="num-key" onclick="padKey('BACK')">⌫</button>
+
+              <button class="num-key" onclick="padKey('4')">4</button>
+              <button class="num-key" onclick="padKey('5')">5</button>
+              <button class="num-key" onclick="padKey('6')">6</button>
+              <button class="num-key op" onclick="padKey('+')">＋</button>
+
+              <button class="num-key" onclick="padKey('1')">1</button>
+              <button class="num-key" onclick="padKey('2')">2</button>
+              <button class="num-key" onclick="padKey('3')">3</button>
+              <button class="num-key op" onclick="padKey('-')">－</button>
+
+              <button class="num-key xs muted" onclick="padKey('C')">清除</button>
+              <button class="num-key" onclick="padKey('0')">0</button>
+              <button class="num-key sm" onclick="padKey('00')">00</button>
+              <button id="btnSubmitForm" class="num-key submit" onclick="submitForm()">完成記帳</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings Bottom Sheet -->
+      <div id="settingsOverlay" class="overlay">
+        <div class="backdrop" onclick="closeSettingsSheet()"></div>
+        <div class="sheet">
+          <div class="handle"></div>
+          <div style="display:flex; flex-direction:column; gap:14px;">
+            <div class="row between">
+              <span class="md xbold">⚙️ 連線與系統設定</span>
+              <button class="icon-btn" onclick="closeSettingsSheet()">✕</button>
+            </div>
+
+            <!-- Cloud Connection -->
+            <div class="card" style="padding: 14px; display:flex; flex-direction:column; gap:10px;">
+              <div class="row between">
+                <span class="sm xbold">🔗 Google 試算表雲端連線</span>
+                <span id="connStatePill" class="xs bold" style="padding:2px 8px; border-radius:99px;"></span>
+              </div>
+              <div>
+                <div class="xs muted bold" style="margin-bottom:4px;">Apps Script 網頁應用程式網址（結尾為 /exec）</div>
+                <input id="cfgUrl" class="input xs" type="url" placeholder="https://script.google.com/macros/s/.../exec" />
+              </div>
+              <div>
+                <div class="xs muted bold" style="margin-bottom:4px;">安全暗號 SECRET_TOKEN（與 Tasker 相同）</div>
+                <input id="cfgToken" class="input xs" type="password" placeholder="輸入你設定的暗號" />
+              </div>
+              <div class="row gap-2">
+                <button class="pill-btn solid" style="flex:1; justify-content:center; padding:9px;" onclick="saveCloudConfig()">儲存並立即同步</button>
+                <button class="pill-btn" style="padding:9px 12px;" onclick="disconnectCloud()">切回示範</button>
+              </div>
+            </div>
+
+            <!-- Theme Selector -->
+            <div class="card" style="padding: 14px;">
+              <div class="sm xbold" style="margin-bottom: 8px;">🎨 介面外觀主題</div>
+              <div class="row gap-2">
+                <button class="pill-btn theme-opt" data-th="dark" style="flex:1; justify-content:center; padding:8px;" onclick="setTheme('dark')">🌙 深色模式</button>
+                <button class="pill-btn theme-opt" data-th="pastel" style="flex:1; justify-content:center; padding:8px;" onclick="setTheme('pastel')">🍑 馬卡龍</button>
+                <button class="pill-btn theme-opt" data-th="minimal" style="flex:1; justify-content:center; padding:8px;" onclick="setTheme('minimal')">🤍 極簡白</button>
+              </div>
+            </div>
+
+            <!-- Default Salary & Saving Goal -->
+            <div class="card" style="padding: 14px; display:flex; flex-direction:column; gap:10px;">
+              <div class="sm xbold">💼 預設月薪與儲蓄目標</div>
+              <div class="row gap-2">
+                <div style="flex:1;">
+                  <div class="xs muted" style="margin-bottom:4px;">預設月薪（NT$）</div>
+                  <input id="cfgSalary" class="input tabular" type="number" step="1000" />
+                </div>
+                <div style="flex:1;">
+                  <div class="xs muted" style="margin-bottom:4px;">月儲蓄目標（NT$）</div>
+                  <input id="cfgGoal" class="input tabular" type="number" step="1000" />
+                </div>
+              </div>
+              <button class="pill-btn accent" style="justify-content:center; padding:8px;" onclick="saveSalaryGoal()">更新月薪與目標</button>
+            </div>
+
+            <!-- Fixed Expenses Manager -->
+            <div class="card" style="padding: 14px; display:flex; flex-direction:column; gap:10px;">
+              <div class="sm xbold">📌 每月固定支出管理</div>
+              <div id="fixedMgrList" style="display:flex; flex-direction:column; gap:6px;"></div>
+              <div class="row gap-1">
+                <input id="newFixName" class="input xs" placeholder="項目（如：房租）" style="flex:1.4; padding:8px;" />
+                <input id="newFixAmt" class="input xs tabular" type="number" placeholder="金額" style="flex:1; padding:8px;" />
+                <input id="newFixDay" class="input xs tabular" type="number" min="1" max="31" placeholder="扣款日" style="width:66px; padding:8px;" />
+              </div>
+              <button class="pill-btn accent" style="justify-content:center; padding:8px;" onclick="addFixedItem()">＋ 新增固定支出</button>
+            </div>
+
+            <!-- Auto Rules Manager -->
+            <div class="card" style="padding: 14px; display:flex; flex-direction:column; gap:10px;">
+              <div class="sm xbold">✨ 自動分類規則（與 Tasker 共用）</div>
+              <div id="rulesMgrList" style="display:flex; flex-direction:column; gap:6px; max-height:170px; overflow-y:auto;"></div>
+              <div class="row gap-1">
+                <input id="newRuleKw" class="input xs" placeholder="關鍵字（逗號分隔，如：星巴克,咖啡）" style="flex:1.6; padding:8px;" />
+                <select id="newRuleCat" class="input xs" style="width:92px; padding:8px;"></select>
+              </div>
+              <button class="pill-btn accent" style="justify-content:center; padding:8px;" onclick="addRuleItem()">＋ 新增分類規則</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Budget Edit Modal -->
+      <div id="budgetModal" class="center-modal">
+        <div class="backdrop" onclick="closeBudgetModal()"></div>
+        <div class="modal-card fade-up" style="display:flex; flex-direction:column; gap:14px;">
+          <div class="row between">
+            <span id="bmTitle" class="md xbold">調整每月預算</span>
+            <button class="icon-btn" onclick="closeBudgetModal()">✕</button>
+          </div>
+          <div>
+            <div class="xs muted bold" style="margin-bottom:6px;">每月上限金額（輸入 0 可移除此分類預算）</div>
+            <input id="bmInput" class="input tabular xbold" type="number" min="0" step="500" style="font-size:20px;" />
+          </div>
+          <div class="row gap-2">
+            <button class="pill-btn" style="flex:1; justify-content:center; padding:10px;" onclick="closeBudgetModal()">取消</button>
+            <button class="pill-btn solid" style="flex:1; justify-content:center; padding:10px;" onclick="saveBudgetLimit()">儲存上限</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ===================== 預設常數與分類視覺 =====================
+    const DEFAULT_EXP_CATS = ["伙食", "飲料", "交通", "日用", "購物", "娛樂", "居家", "醫療", "學習", "社交", "保險", "其他支出", "每月固定費用"];
+    const DEFAULT_INC_CATS = ["薪資", "獎金", "投資", "副業", "回饋", "其他收入"];
+    const CAT_STYLE = {
+      "伙食": ["🍱", "#FF8A65"], "飲料": ["🧋", "#64B5F6"], "交通": ["🚇", "#4DB6AC"],
+      "日用": ["🧴", "#81C784"], "購物": ["🛍️", "#F06292"], "娛樂": ["🎬", "#FFD54F"],
+      "居家": ["🏠", "#BA68C8"], "醫療": ["💊", "#4DD0E1"], "學習": ["📚", "#7986CB"],
+      "社交": ["🎁", "#FF8A80"], "保險": ["🛡️", "#A1887F"], "每月固定費用": ["📌", "#90A4AE"],
+      "其他支出": ["🧾", "#B0BEC5"], "總預算": ["🎯", "#FF8A65"],
+      "薪資": ["💼", "#34D399"], "獎金": ["🎉", "#FBBF24"], "投資": ["📈", "#60A5FA"],
+      "副業": ["✨", "#C084FC"], "回饋": ["💎", "#2DD4BF"], "其他收入": ["🪙", "#FACC15"]
+    };
+
+    const DEMO_ENTRIES = [
+      { id: "d1", row: 2, date: "2026-12-17", type: "支出", category: "飲料", amount: 65, pay: "行動支付", note: "LINE Pay 得正輕烏龍" },
+      { id: "d2", row: 3, date: "2026-12-17", type: "支出", category: "伙食", amount: 185, pay: "信用卡", note: "國泰信用卡 鮮天下" },
+      { id: "d3", row: 4, date: "2026-12-16", type: "支出", category: "日用", amount: 468, pay: "行動支付", note: "全支付 全聯福利中心" },
+      { id: "d4", row: 5, date: "2026-12-15", type: "支出", category: "購物", amount: 1490, pay: "信用卡", note: "國泰信用卡 UNIQLO" },
+      { id: "d5", row: 6, date: "2026-12-14", type: "支出", category: "購物", amount: 3075, pay: "信用卡", note: "iPhone 17 Pro (4/12期)" },
+      { id: "d6", row: 7, date: "2027-01-14", type: "支出", category: "購物", amount: 3075, pay: "信用卡", note: "iPhone 17 Pro (5/12期)" },
+      { id: "d7", row: 8, date: "2026-12-12", type: "支出", category: "娛樂", amount: 640, pay: "信用卡", note: "威秀影城 電影票" },
+      { id: "d8", row: 9, date: "2026-12-10", type: "支出", category: "居家", amount: 14500, pay: "現金", note: "12月房租" },
+      { id: "d9", row: 10, date: "2026-12-05", type: "收入", category: "薪資", amount: 62000, pay: "現金", note: "12月本薪入帳" },
+      { id: "d10", row: 11, date: "2026-12-03", type: "支出", category: "交通", amount: 1200, pay: "行動支付", note: "TPASS 月票" },
+      { id: "d11", row: 12, date: "2026-11-26", type: "支出", category: "伙食", amount: 5280, pay: "行動支付", note: "11月餐飲彙整" },
+      { id: "d12", row: 13, date: "2026-11-18", type: "支出", category: "購物", amount: 3420, pay: "信用卡", note: "蝦皮購物" },
+      { id: "d13", row: 14, date: "2026-11-14", type: "支出", category: "購物", amount: 3075, pay: "信用卡", note: "iPhone 17 Pro (3/12期)" },
+      { id: "d14", row: 15, date: "2026-11-10", type: "支出", category: "居家", amount: 15600, pay: "現金", note: "房租＋電費" },
+      { id: "d15", row: 16, date: "2026-11-05", type: "收入", category: "薪資", amount: 62000, pay: "現金", note: "11月本薪入帳" },
+      { id: "d16", row: 17, date: "2026-10-20", type: "支出", category: "伙食", amount: 4950, pay: "行動支付", note: "10月餐飲" },
+      { id: "d17", row: 18, date: "2026-10-10", type: "支出", category: "居家", amount: 14500, pay: "現金", note: "10月房租" },
+      { id: "d18", row: 19, date: "2026-10-05", type: "收入", category: "薪資", amount: 60000, pay: "現金", note: "10月本薪入帳" }
+    ];
+
+    const DEMO_BUDGETS = { "總預算": 30000, "伙食": 6000, "飲料": 1200, "購物": 5000, "日用": 2500, "交通": 2500 };
+    const DEMO_FIXED = [
+      { name: "中華電信手機費", amount: 699, pay: "信用卡", day: 15 },
+      { name: "串流訂閱 (Netflix/Spotify)", amount: 480, pay: "信用卡", day: 12 }
+    ];
+    const DEMO_RULES = [
+      { keywords: "7-11,統一超商,全家,萊爾富,麥當勞,便當,火鍋,拉麵,鮮天下,Uber Eats,foodpanda", category: "伙食" },
+      { keywords: "星巴克,路易莎,cama,50嵐,迷客夏,得正,咖啡,手搖,飲料", category: "飲料" },
+      { keywords: "中油,加油,高鐵,台鐵,捷運,Uber,悠遊卡,停車,TPASS", category: "交通" },
+      { keywords: "全聯,家樂福,好市多,寶雅,屈臣氏,康是美", category: "日用" },
+      { keywords: "蝦皮,momo,PChome,酷澎,UNIQLO,IKEA,百貨", category: "購物" },
+      { keywords: "電影,威秀,Netflix,Spotify,Steam,KTV", category: "娛樂" },
+      { keywords: "藥局,診所,醫院,牙醫,掛號", category: "醫療" },
+      { keywords: "誠品,博客來,課程,書籍", category: "學習" }
+    ];
+
+    // ===================== 本地儲存鍵 =====================
+    const K_CFG = "rich_pwa_cfg_v2";
+    const K_DATA = "rich_pwa_cache_v2";
+    const K_QUEUE = "rich_pwa_queue_v2";
+
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    let cfg = { url: "", token: "", theme: "dark" };
+    let queue = [];
+    let state = {
+      tab: "home",
+      month: todayISO().slice(0, 7),
+      entries: JSON.parse(JSON.stringify(DEMO_ENTRIES)),
+      budgets: { ...DEMO_BUDGETS },
+      fixed: JSON.parse(JSON.stringify(DEMO_FIXED)),
+      categories: { expense: [...DEFAULT_EXP_CATS], income: [...DEFAULT_INC_CATS] },
+      rules: JSON.parse(JSON.stringify(DEMO_RULES)),
+      config: { "預設月薪": "62000", "儲蓄目標": "25000" },
+      lastSync: "",
+      search: "",
+      searchAll: false,
+      filterType: "全部",
+      filterCat: "全部",
+      homeCal: false,
+      calDay: todayISO(),
+      donutCat: null,
+      syncing: false
+    };
+
+    try {
+      const savedCfg = JSON.parse(localStorage.getItem(K_CFG) || "null");
+      if (savedCfg) cfg = { ...cfg, ...savedCfg };
+      const savedQueue = JSON.parse(localStorage.getItem(K_QUEUE) || "[]");
+      if (Array.isArray(savedQueue)) queue = savedQueue;
+      const savedData = JSON.parse(localStorage.getItem(K_DATA) || "null");
+      if (savedData && Array.isArray(savedData.entries)) {
+        state.entries = savedData.entries;
+        state.budgets = savedData.budgets || {};
+        state.fixed = savedData.fixed || [];
+        state.categories = savedData.categories || state.categories;
+        state.rules = savedData.rules || state.rules;
+        state.config = savedData.config || state.config;
+        state.lastSync = savedData.lastSync || "";
+      }
+    } catch (_) {}
+
+    const isCloudConnected = () => Boolean(cfg.url && cfg.url.startsWith("https://") && cfg.token);
+
+    function saveLocalData() {
+      try {
+        localStorage.setItem(K_DATA, JSON.stringify({
+          entries: state.entries,
+          budgets: state.budgets,
+          fixed: state.fixed,
+          categories: state.categories,
+          rules: state.rules,
+          config: state.config,
+          lastSync: state.lastSync
+        }));
+      } catch (_) {}
+    }
+
+    function saveCfg() {
+      try { localStorage.setItem(K_CFG, JSON.stringify(cfg)); } catch (_) {}
+    }
+
+    function saveQueue() {
+      try { localStorage.setItem(K_QUEUE, JSON.stringify(queue)); } catch (_) {}
+      updateQueueBadge();
+    }
+
+    // ===================== 工具函數 =====================
+    const fmt = (n) => Math.round(Number(n) || 0).toLocaleString("en-US");
+    const ymOf = (d) => String(d || "").slice(0, 7);
+    const catMeta = (c) => CAT_STYLE[c] || ["🏷️", "#94A3B8"];
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (m) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+
+    function shiftYm(ym, offset) {
+      const [y, m] = ym.split("-").map(Number);
+      const total = y * 12 + (m - 1) + offset;
+      const ny = Math.floor(total / 12);
+      const nm = ((total % 12) + 12) % 12 + 1;
+      return `${ny}-${String(nm).padStart(2, "0")}`;
+    }
+
+    function addMonthsISO(iso, offset) {
+      const [y, m, d] = iso.split("-").map(Number);
+      const total = y * 12 + (m - 1) + offset;
+      const ny = Math.floor(total / 12);
+      const nm = ((total % 12) + 12) % 12 + 1;
+      const lastDay = new Date(ny, nm, 0).getDate();
+      return `${ny}-${String(nm).padStart(2, "0")}-${String(Math.min(d, lastDay)).padStart(2, "0")}`;
+    }
+
+    function getAllMonths() {
+      const curYm = todayISO().slice(0, 7);
+      const s = new Set([curYm]);
+      state.entries.forEach(e => { if (/^\d{4}-\d{2}$/.test(ymOf(e.date))) s.add(ymOf(e.date)); });
+      return Array.from(s).sort().reverse();
+    }
+
+    function sums(list) {
+      let inc = 0, exp = 0;
+      for (const e of list) {
+        if (e.type === "收入") inc += Number(e.amount) || 0;
+        else exp += Number(e.amount) || 0;
+      }
+      return { inc, exp, net: inc - exp };
+    }
+
+    let toastTimer = null;
+    function showToast(msg, color = "#1D2434") {
+      const t = document.getElementById("toast");
+      const b = document.getElementById("toastBox");
+      b.style.background = color;
+      b.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    // ===================== 雲端 API 通訊（零 CORS Preflight） =====================
+    async function apiPost(payload) {
+      if (!isCloudConnected()) return { ok: true, localOnly: true };
+      const res = await fetch(cfg.url, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ ...payload, token: cfg.token })
+      });
+      const text = await res.text();
+      let data;
+      try { data = JSON.parse(text); } catch (_) { throw new Error("Apps Script 回傳非 JSON（請確認部署權限為「所有人」）"); }
+      if (!data.ok) throw new Error(data.error || "API 錯誤");
+      return data;
+    }
+
+    async function syncFromCloud(manual = false) {
+      if (!isCloudConnected()) {
+        if (manual) showToast("目前為本機示範模式，點右上角 ⚙️ 即可綁定 Google 試算表", "#334155");
+        return;
+      }
+      if (state.syncing) return;
+      state.syncing = true;
+      updateSyncUI("同步試算表中…", "var(--warn)", true);
+
+      try {
+        if (queue.length > 0) await flushOfflineQueue(true);
+        const t0 = performance.now();
+        const data = await apiPost({ action: "bootstrap" });
+        const ms = Math.round(performance.now() - t0);
+
+        state.entries = (data.entries || []).map((e, idx) => ({ ...e, id: `r_${e.row}_${idx}` }));
+        state.budgets = data.budgets || {};
+        state.fixed = data.fixed || [];
+        if (data.categories) state.categories = data.categories;
+        if (Array.isArray(data.rules)) state.rules = data.rules;
+        if (data.config) state.config = data.config;
+        state.lastSync = new Date().toTimeString().slice(0, 5);
+        saveLocalData();
+
+        updateSyncUI(`已同步試算表 · ${state.lastSync}`, "var(--income)", false);
+        renderChrome();
+        render();
+        if (manual) showToast(`✅ 試算表同步完成（${state.entries.length} 筆，${(ms / 1000).toFixed(2)}s）`, "#15803D");
+      } catch (err) {
+        updateSyncUI("離線／同步失敗（使用本機快取）", "var(--expense)", false);
+        if (manual) showToast(`⚠️ 同步失敗：${err.message}`, "#B91C1C");
+      } finally {
+        state.syncing = false;
+      }
+    }
+
+    async function mutateCloud(payload, successMsg) {
+      if (!isCloudConnected()) {
+        if (successMsg) showToast(successMsg + "（示範模式）", "#15803D");
+        return;
+      }
+      try {
+        updateSyncUI("背景寫入試算表…", "var(--warn)", true);
+        await apiPost(payload);
+        state.lastSync = new Date().toTimeString().slice(0, 5);
+        updateSyncUI(`已同步試算表 · ${state.lastSync}`, "var(--income)", false);
+        if (successMsg) showToast(successMsg, "#15803D");
+        // 背景重拉最新列號確保與 Tasker 保持 100% 同步
+        setTimeout(() => syncFromCloud(false), 400);
+      } catch (err) {
+        queue.push({ id: Date.now(), payload });
+        saveQueue();
+        updateSyncUI("已暫存待傳佇列（連線後自動補傳）", "var(--warn)", false);
+        showToast(`⏳ 網路不穩，已先記在手機上（待傳 ${queue.length} 筆）`, "#B45309");
+      }
+    }
+
+    async function flushOfflineQueue(silent = false) {
+      if (!isCloudConnected() || !queue.length) return;
+      const remain = [];
+      let sent = 0;
+      for (const job of queue) {
+        try {
+          await apiPost(job.payload);
+          sent++;
+        } catch (_) {
+          remain.push(job);
+        }
+      }
+      queue = remain;
+      saveQueue();
+      if (!silent && sent > 0) {
+        showToast(`✅ 已補傳 ${sent} 筆離線紀錄至試算表`, "#15803D");
+        syncFromCloud(false);
+      }
+    }
+
+    function updateSyncUI(text, dotColor, spinning) {
+      document.getElementById("syncStatus").textContent = text;
+      document.getElementById("syncDot").style.background = dotColor;
+      document.getElementById("btnSync").classList.toggle("spinning", Boolean(spinning));
+    }
+
+    function updateQueueBadge() {
+      const btn = document.getElementById("btnQueueBadge");
+      if (queue.length > 0) {
+        btn.style.display = "inline-flex";
+        btn.textContent = `⏳ 待傳 ${queue.length}`;
+      } else {
+        btn.style.display = "none";
+      }
+    }
+
+    // ===================== Chrome 與切換 =====================
+    function setTheme(th) {
+      cfg.theme = th;
+      saveCfg();
+      renderChrome();
+      render();
+    }
+
+    function setTab(tab) {
+      state.tab = tab;
+      state.donutCat = null;
+      renderChrome();
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function shiftMonth(step) {
+      const ms = getAllMonths();
+      const idx = ms.indexOf(state.month);
+      const ni = idx - step;
+      if (ni >= 0 && ni < ms.length) {
+        state.month = ms[ni];
+        state.calDay = `${state.month}-01`;
+        renderChrome();
+        render();
+      }
+    }
+
+    function goTodayMonth() {
+      state.month = todayISO().slice(0, 7);
+      state.calDay = todayISO();
+      renderChrome();
+      render();
+    }
+
+    function renderChrome() {
+      document.getElementById("appRoot").setAttribute("data-theme", cfg.theme || "dark");
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.content = cfg.theme === "dark" ? "#0B0E14" : (cfg.theme === "pastel" ? "#FFF9F5" : "#F7F8FA");
+
+      document.getElementById("monthLabel").textContent = state.month;
+      const ms = getAllMonths();
+      const idx = ms.indexOf(state.month);
+      document.getElementById("btnPrevM").style.opacity = idx >= ms.length - 1 ? "0.28" : "1";
+      document.getElementById("btnNextM").style.opacity = idx <= 0 ? "0.28" : "1";
+      document.getElementById("btnBackToday").style.display = state.month !== todayISO().slice(0, 7) ? "inline-flex" : "none";
+
+      const badge = document.getElementById("modeBadge");
+      if (isCloudConnected()) {
+        badge.textContent = "雲端同步";
+        badge.style.background = "var(--income-soft)";
+        badge.style.color = "var(--income)";
+      } else {
+        badge.textContent = "體驗模式";
+        badge.style.background = "var(--accent-soft)";
+        badge.style.color = "var(--accent-ink)";
+      }
+
+      document.querySelectorAll(".nav-item").forEach(el => {
+        el.classList.toggle("active", el.dataset.tab === state.tab);
+      });
+      document.querySelectorAll(".theme-opt").forEach(el => {
+        el.classList.toggle("accent", el.dataset.th === cfg.theme);
+      });
+      updateQueueBadge();
+    }
+
+    // ===================== 主畫面渲染 =====================
+    function render() {
+      const el = document.getElementById("mainView");
+      const mEntries = state.entries
+        .filter(e => ymOf(e.date) === state.month)
+        .sort((a, b) => b.date.localeCompare(a.date) || (b.row || 0) - (a.row || 0));
+
+      if (state.tab === "home") el.innerHTML = renderHome(mEntries);
+      else if (state.tab === "list") el.innerHTML = renderList(mEntries);
+      else if (state.tab === "chart") el.innerHTML = renderChart(mEntries);
+      else if (state.tab === "budget") el.innerHTML = renderBudget(mEntries);
+    }
+
+    function savingRingSVG(rate) {
+      const pct = Math.max(0, Math.min(100, Math.round((rate || 0) * 100)));
+      const r = 24, c = 2 * Math.PI * r, off = c * (1 - pct / 100);
+      return `
+        <div style="position:relative; width:64px; height:64px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+          <svg width="64" height="64" viewBox="0 0 64 64" style="transform: rotate(-90deg);">
+            <circle cx="32" cy="32" r="${r}" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="6"></circle>
+            <circle cx="32" cy="32" r="${r}" fill="none" stroke="#FF8A65" stroke-width="6" stroke-linecap="round"
+              stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"></circle>
+          </svg>
+          <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+            <span class="xs xbold tabular" style="line-height:1;">${pct}%</span>
+            <span class="xs" style="opacity:0.75; line-height:1.1; margin-top:2px;">儲蓄</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function getPendingFixed(ym) {
+      const todayD = todayISO();
+      const curDay = ym === todayD.slice(0, 7) ? Number(todayD.slice(8, 10)) : 31;
+      const recordedNotes = new Set(
+        state.entries
+          .filter(e => ymOf(e.date) === ym && e.type === "支出")
+          .map(e => String(e.note || "").trim())
+      );
+      return state.fixed.filter(f => f.day <= curDay && !recordedNotes.has(f.name));
+    }
+
+    function renderHome(mEntries) {
+      const cur = sums(mEntries);
+      const prev = sums(state.entries.filter(e => ymOf(e.date) === shiftYm(state.month, -1)));
+      const rate = cur.inc > 0 ? Math.max(0, cur.net / cur.inc) : 0;
+      const expDiff = cur.exp - prev.exp;
+      const deltaHtml = prev.exp > 0
+        ? `<span class="delta-badge">${expDiff <= 0 ? "▼ 較上月省 " : "▲ 較上月多 "}NT$${fmt(Math.abs(expDiff))}</span>`
+        : "";
+
+      // Demo notice banner when not yet connected
+      const demoBanner = !isCloudConnected() ? `
+        <div class="demo-banner fade-up">
+          <div class="xs">
+            <div class="bold" style="color: var(--accent-ink);">目前為體驗模式（示範帳本）</div>
+            <div class="muted">貼上 Apps Script 網址即可即時讀寫你的試算表</div>
+          </div>
+          <button class="pill-btn solid" onclick="openSettingsSheet()">立即綁定</button>
+        </div>
+      ` : "";
+
+      // Total budget + daily allowance
+      const totalLimit = Number(state.budgets["總預算"]) || 0;
+      let budgetCardHtml = "";
+      if (totalLimit > 0) {
+        const pct = Math.min(100, Math.round((cur.exp / totalLimit) * 100));
+        const rem = totalLimit - cur.exp;
+        const [y, m] = state.month.split("-").map(Number);
+        const daysInM = new Date(y, m, 0).getDate();
+        const todayD = todayISO();
+        const daysLeft = state.month === todayD.slice(0, 7) ? Math.max(1, daysInM - Number(todayD.slice(8, 10)) + 1) : daysInM;
+        const daily = Math.max(0, Math.floor(rem / daysLeft));
+        const color = pct >= 100 ? "var(--expense)" : pct >= 80 ? "var(--warn)" : "var(--income)";
+        budgetCardHtml = `
+          <section class="card fade-up">
+            <div class="row between xs" style="margin-bottom:8px;">
+              <div class="bold">🎯 總預算進度 <span class="muted">(${Math.round((cur.exp / totalLimit) * 100)}%)</span></div>
+              <button class="pill-btn" style="padding:3px 9px;" onclick="setTab('budget')">管理 ›</button>
+            </div>
+            <div class="prog-track"><div class="prog-fill" style="width:${pct}%; background:${color};"></div></div>
+            <div class="row between xs tabular" style="margin-top:8px;">
+              <span class="muted">已用 NT$${fmt(cur.exp)} / ${fmt(totalLimit)}</span>
+              <span class="bold" style="color:${rem >= 0 ? 'var(--income)' : 'var(--expense)'};">
+                ${rem >= 0 ? `每天可花 NT$${fmt(daily)}` : `已超支 NT$${fmt(Math.abs(rem))}`}
+              </span>
+            </div>
+          </section>
+        `;
+      }
+
+      // Pending fixed + quick salary
+      const pendingFix = getPendingFixed(state.month);
+      const hasSalary = mEntries.some(e => e.type === "收入" && e.category === "薪資");
+      const defaultSalary = Number(state.config["預設月薪"]) || 0;
+
+      const quickActionsHtml = (pendingFix.length || (!hasSalary && defaultSalary > 0)) ? `
+        <section class="card fade-up" style="display:flex; flex-direction:column; gap:10px;">
+          ${!hasSalary && defaultSalary > 0 ? `
+            <div class="row between gap-2" style="padding:10px 12px; border-radius:14px; background: var(--income-soft);">
+              <div class="min-w-0">
+                <div class="xs xbold" style="color: var(--income);">💼 本月薪資尚未入帳</div>
+                <div class="xs muted tabular">預設月薪 NT$${fmt(defaultSalary)}</div>
+              </div>
+              <button class="pill-btn" style="background: var(--income); color:#07130E; border:0;" onclick="recordSalary()">一鍵入帳</button>
+            </div>
+          ` : ""}
+          ${pendingFix.length ? `
+            <div>
+              <div class="row between xs" style="margin-bottom:8px;">
+                <span class="bold">📌 待補登固定支出（${pendingFix.length} 筆）</span>
+                ${pendingFix.length > 1 ? `<button class="pill-btn accent" style="padding:3px 9px;" onclick="recordAllFixed()">全部補登</button>` : ""}
+              </div>
+              <div style="display:flex; flex-direction:column; gap:6px;">
+                ${pendingFix.map((f, i) => `
+                  <div class="row between gap-2" style="padding:9px 12px; border-radius:14px; background: var(--card-soft);">
+                    <div class="min-w-0">
+                      <div class="xs bold truncate">${esc(f.name)}</div>
+                      <div class="xs muted tabular">每月 ${f.day} 日 · ${esc(f.pay)} · NT$${fmt(f.amount)}</div>
+                    </div>
+                    <button class="pill-btn solid" onclick="recordOneFixed(${i})">入帳</button>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          ` : ""}
+        </section>
+      ` : "";
+
+      return `
+        ${demoBanner}
+
+        <section class="hero fade-up">
+          <div class="row between gap-2">
+            <div>
+              <div class="row gap-2 xs" style="color: var(--hero-sub);">
+                <span class="bold">${state.month} 本月結餘</span>
+                ${deltaHtml}
+              </div>
+              <div class="hero-amt tabular">${cur.net < 0 ? "-" : ""}NT$ ${fmt(Math.abs(cur.net))}</div>
+            </div>
+            ${savingRingSVG(rate)}
+          </div>
+          <div class="hero-grid">
+            <div class="hero-chip">
+              <div class="xs" style="color: var(--hero-sub);">本月收入</div>
+              <div class="md xbold tabular" style="color: var(--income); margin-top:2px;">+${fmt(cur.inc)}</div>
+            </div>
+            <div class="hero-chip">
+              <div class="xs" style="color: var(--hero-sub);">本月支出</div>
+              <div class="md xbold tabular" style="color: var(--expense); margin-top:2px;">-${fmt(cur.exp)}</div>
+            </div>
+          </div>
+        </section>
+
+        ${budgetCardHtml}
+        ${quickActionsHtml}
+
+        <section class="card fade-up">
+          <div class="row between" style="margin-bottom:12px;">
+            <div class="seg">
+              <button class="${!state.homeCal ? 'active' : ''}" onclick="setHomeCal(false)">近期明細</button>
+              <button class="${state.homeCal ? 'active' : ''}" onclick="setHomeCal(true)">📅 月曆</button>
+            </div>
+            <button class="xs bold" style="border:0; background:transparent; color: var(--accent-ink); cursor:pointer;" onclick="setTab('list')">全部 ${mEntries.length} 筆 ›</button>
+          </div>
+          ${state.homeCal ? renderCalendar(mEntries) : (
+            mEntries.length
+              ? `<div class="entry-list">${mEntries.slice(0, 8).map(renderEntryRow).join("")}</div>`
+              : `<div class="xs muted" style="text-align:center; padding:28px 0;">這個月還沒有消費紀錄，點下方「＋」開始記帳！</div>`
+          )}
+        </section>
+      `;
+    }
+
+    function setHomeCal(flag) { state.homeCal = flag; render(); }
+
+    function renderCalendar(mEntries) {
+      const [y, m] = state.month.split("-").map(Number);
+      const firstDow = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+      const days = new Date(y, m, 0).getDate();
+      const map = {};
+      mEntries.forEach(e => {
+        if (!map[e.date]) map[e.date] = { exp: 0, items: [] };
+        if (e.type === "支出") map[e.date].exp += Number(e.amount) || 0;
+        map[e.date].items.push(e);
+      });
+
+      let html = ["一", "二", "三", "四", "五", "六", "日"].map(w => `<div class="xs muted bold" style="text-align:center; padding:4px 0;">${w}</div>`).join("");
+      for (let i = 0; i < firstDow; i++) html += `<div></div>`;
+      for (let d = 1; d <= days; d++) {
+        const ds = `${state.month}-${String(d).padStart(2, "0")}`;
+        const info = map[ds];
+        const sel = state.calDay === ds;
+        const label = info && info.exp > 0 ? `-${info.exp >= 1000 ? (info.exp / 1000).toFixed(1) + "k" : info.exp}` : "·";
+        html += `
+          <button class="cal-day ${info ? 'has-data' : ''} ${sel ? 'selected' : ''}" onclick="pickCalDay('${ds}')">
+            <span class="xs bold tabular">${d}</span>
+            <span class="xs tabular truncate" style="max-width:100%; opacity:${info && info.exp > 0 ? 1 : 0}; color:${sel ? 'inherit' : 'var(--expense)'};">${label}</span>
+          </button>
+        `;
+      }
+      const selItems = (map[state.calDay] && map[state.calDay].items) || [];
+      return `
+        <div class="cal-grid">${html}</div>
+        <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--line);">
+          <div class="row between" style="margin-bottom:8px;">
+            <span class="xs bold tabular">${state.calDay}（${selItems.length} 筆）</span>
+            <button class="pill-btn accent" style="padding:4px 10px;" onclick="openAddSheet(null, '${state.calDay}')">＋ 補記這天</button>
+          </div>
+          ${selItems.length
+            ? `<div class="entry-list">${selItems.map(renderEntryRow).join("")}</div>`
+            : `<div class="xs muted" style="text-align:center; padding:16px 0;">這天沒有消費紀錄 ✨</div>`}
+        </div>
+      `;
+    }
+
+    function pickCalDay(ds) { state.calDay = ds; render(); }
+
+    function renderEntryRow(e) {
+      const [icon] = catMeta(e.category);
+      const isInc = e.type === "收入";
+      const payIco = e.pay === "信用卡" ? "💳" : e.pay === "行動支付" ? "📱" : "💵";
+      return `
+        <div class="entry-row" onclick="openAddSheet('${esc(e.id)}')">
+          <div class="row gap-2 min-w-0">
+            <div class="cat-avatar">${icon}</div>
+            <div class="min-w-0">
+              <div class="sm bold truncate">${esc(e.note || e.category)}</div>
+              <div class="xs muted truncate" style="margin-top:2px;">
+                ${esc(e.category)} · ${payIco} ${esc(e.pay)} · <span class="tabular">${esc(e.date.slice(5))}</span>
+              </div>
+            </div>
+          </div>
+          <div class="md xbold tabular" style="flex-shrink:0; color:${isInc ? 'var(--income)' : 'var(--expense)'};">
+            ${isInc ? "+" : "-"}${fmt(e.amount)}
+          </div>
+        </div>
+      `;
+    }
+
+    // ===================== 明細頁 =====================
+    function renderList(mEntries) {
+      const pool = state.searchAll ? state.entries : mEntries;
+      const q = state.search.trim().toLowerCase();
+      const filtered = pool.filter(e => {
+        if (state.filterType !== "全部" && e.type !== state.filterType) return false;
+        if (state.filterCat !== "全部" && e.category !== state.filterCat) return false;
+        if (q && !`${e.note} ${e.category} ${e.pay} ${e.amount} ${e.date}`.toLowerCase().includes(q)) return false;
+        return true;
+      }).sort((a, b) => b.date.localeCompare(a.date));
+
+      const tot = sums(filtered);
+      const cats = ["全部", ...Array.from(new Set(pool.map(e => e.category)))];
+
+      const groups = {};
+      filtered.forEach(e => {
+        if (!groups[e.date]) groups[e.date] = [];
+        groups[e.date].push(e);
+      });
+
+      const listHtml = Object.keys(groups).sort().reverse().map(d => {
+        const items = groups[d];
+        const ds = sums(items);
+        return `
+          <div class="card" style="padding:14px;">
+            <div class="row between xs" style="padding-bottom:8px; margin-bottom:6px; border-bottom:1px solid var(--line);">
+              <span class="bold tabular">${d}</span>
+              <span class="tabular bold">
+                ${ds.inc ? `<span style="color:var(--income); margin-right:6px;">+${fmt(ds.inc)}</span>` : ""}
+                ${ds.exp ? `<span style="color:var(--expense);">-${fmt(ds.exp)}</span>` : ""}
+              </span>
+            </div>
+            <div class="entry-list">${items.map(renderEntryRow).join("")}</div>
+          </div>
+        `;
+      }).join("") || `<div class="card xs muted" style="text-align:center; padding:32px;">找不到符合條件的帳目</div>`;
+
+      return `
+        <section class="card fade-up" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="row gap-2">
+            <input class="input" type="text" value="${esc(state.search)}" oninput="setSearch(this.value)" placeholder="🔍 搜尋店家、分類、備註或金額…" />
+            <button class="pill-btn" style="padding:9px 12px; flex-shrink:0;" onclick="exportCSV()">匯出 CSV</button>
+          </div>
+          <div class="row between gap-2 xs">
+            <div class="row gap-1">
+              ${["全部", "支出", "收入"].map(t => `<button class="chip ${state.filterType === t ? 'active' : ''}" onclick="setFilterType('${t}')">${t}</button>`).join("")}
+            </div>
+            <label class="row gap-1 muted bold" style="cursor:pointer;">
+              <input type="checkbox" ${state.searchAll ? "checked" : ""} onchange="setSearchAll(this.checked)" />
+              <span>跨月搜尋</span>
+            </label>
+          </div>
+          <div class="chips-scroll">
+            ${cats.map(c => `<button class="chip ${state.filterCat === c ? 'active' : ''}" onclick="setFilterCat('${esc(c)}')">${c === "全部" ? "全部分類" : `${catMeta(c)[0]} ${esc(c)}`}</button>`).join("")}
+          </div>
+          <div class="row between xs muted tabular">
+            <span>共 ${filtered.length} 筆 · 點任一筆可編輯</span>
+            <span>淨額 <strong style="color:var(--ink);">${tot.net >= 0 ? "+" : "-"}${fmt(Math.abs(tot.net))}</strong></span>
+          </div>
+        </section>
+        <div style="display:flex; flex-direction:column; gap:10px;" class="fade-up">${listHtml}</div>
+      `;
+    }
+
+    function setSearch(v) { state.search = v; render(); }
+    function setFilterType(t) { state.filterType = t; render(); }
+    function setFilterCat(c) { state.filterCat = c; render(); }
+    function setSearchAll(b) { state.searchAll = b; render(); }
+
+    // ===================== 圖表頁（純 SVG 零依賴） =====================
+    function renderChart(mEntries) {
+      const exp = mEntries.filter(e => e.type === "支出");
+      const totalExp = exp.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const byCat = {};
+      const byPay = {};
+      exp.forEach(e => {
+        byCat[e.category] = (byCat[e.category] || 0) + (Number(e.amount) || 0);
+        byPay[e.pay] = (byPay[e.pay] || 0) + (Number(e.amount) || 0);
+      });
+      const ranked = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+
+      const r = 64, cx = 86, cy = 86, circ = 2 * Math.PI * r;
+      let acc = 0;
+      const slices = ranked.map(([cat, amt]) => {
+        const len = totalExp > 0 ? (amt / totalExp) * circ : 0;
+        const off = -acc;
+        acc += len;
+        const color = catMeta(cat)[1];
+        const sel = state.donutCat === cat;
+        return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="${sel ? 24 : 19}"
+          stroke-dasharray="${Math.max(0, len - 1.5).toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}"
+          style="cursor:pointer; transition: stroke-width 0.18s;" onclick="toggleDonut('${esc(cat)}')"></circle>`;
+      }).join("");
+
+      const active = state.donutCat && byCat[state.donutCat] ? state.donutCat : null;
+      const cTitle = active ? `${catMeta(active)[0]} ${active}` : "本月總支出";
+      const cVal = active ? byCat[active] : totalExp;
+      const cSub = active && totalExp > 0 ? `佔 ${Math.round(byCat[active] / totalExp * 100)}%` : `${exp.length} 筆消費`;
+
+      // Recent up to 6 months trend
+      const trendYms = [];
+      for (let i = 5; i >= 0; i--) trendYms.push(shiftYm(state.month, -i));
+      const trend = trendYms.map(ym => ({ ym, ...sums(state.entries.filter(e => ymOf(e.date) === ym)) }));
+      const maxBar = Math.max(1000, ...trend.map(d => Math.max(d.inc, d.exp)));
+
+      const payRanked = Object.entries(byPay).sort((a, b) => b[1] - a[1]);
+
+      return `
+        <section class="card fade-up">
+          <div class="row between" style="margin-bottom:8px;">
+            <span class="md xbold">🍩 支出分類結構</span>
+            <span class="xs muted">點圓環查看細節</span>
+          </div>
+          ${totalExp > 0 ? `
+            <div style="display:flex; justify-content:center; padding:8px 0;">
+              <div style="position:relative; width:172px; height:172px;">
+                <svg width="172" height="172" viewBox="0 0 172 172" style="transform: rotate(-90deg);">
+                  <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--card-soft)" stroke-width="19"></circle>
+                  ${slices}
+                </svg>
+                <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; pointer-events:none; padding:0 14px;">
+                  <span class="xs muted bold truncate" style="max-width:100%;">${esc(cTitle)}</span>
+                  <span class="md xbold tabular" style="margin-top:2px;">$${fmt(cVal)}</span>
+                  <span class="xs bold" style="color:var(--accent-ink); margin-top:2px;">${cSub}</span>
+                </div>
+              </div>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
+              ${ranked.map(([cat, amt]) => {
+                const [ico, col] = catMeta(cat);
+                const pct = Math.round(amt / totalExp * 100);
+                const sel = state.donutCat === cat;
+                return `
+                  <div onclick="toggleDonut('${esc(cat)}')" style="padding:10px 12px; border-radius:14px; cursor:pointer; background:${sel ? 'var(--accent-soft)' : 'var(--surface-bg)'}; border:1px solid ${sel ? 'var(--accent)' : 'var(--line)'};">
+                    <div class="row between xs" style="margin-bottom:6px;">
+                      <span class="bold">${ico} ${esc(cat)} <span class="muted">${pct}%</span></span>
+                      <span class="xbold tabular">NT$ ${fmt(amt)}</span>
+                    </div>
+                    <div class="prog-track" style="height:6px;"><div class="prog-fill" style="width:${pct}%; background:${col};"></div></div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          ` : `<div class="xs muted" style="text-align:center; padding:32px 0;">本月尚無支出資料</div>`}
+        </section>
+
+        ${payRanked.length ? `
+          <section class="card fade-up">
+            <div class="md xbold" style="margin-bottom:10px;">💳 付款方式分佈</div>
+            <div style="display:flex; flex-direction:column; gap:8px;">
+              ${payRanked.map(([pay, amt]) => {
+                const pct = totalExp > 0 ? Math.round(amt / totalExp * 100) : 0;
+                const ico = pay === "信用卡" ? "💳" : pay === "行動支付" ? "📱" : "💵";
+                return `
+                  <div>
+                    <div class="row between xs" style="margin-bottom:4px;">
+                      <span class="bold">${ico} ${esc(pay)} <span class="muted">(${pct}%)</span></span>
+                      <span class="bold tabular">NT$${fmt(amt)}</span>
+                    </div>
+                    <div class="prog-track" style="height:6px;"><div class="prog-fill" style="width:${pct}%; background:var(--accent);"></div></div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </section>
+        ` : ""}
+
+        <section class="card fade-up">
+          <div class="row between" style="margin-bottom:12px;">
+            <span class="md xbold">📈 近六個月收支趨勢</span>
+            <div class="row gap-2 xs muted">
+              <span><i style="display:inline-block; width:8px; height:8px; border-radius:2px; background:var(--income); margin-right:3px;"></i>收入</span>
+              <span><i style="display:inline-block; width:8px; height:8px; border-radius:2px; background:var(--expense); margin-right:3px;"></i>支出</span>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; align-items:end; height:128px; padding-top:8px;">
+            ${trend.map(d => {
+              const ih = Math.max(4, Math.round((d.inc / maxBar) * 86));
+              const eh = Math.max(4, Math.round((d.exp / maxBar) * 86));
+              return `
+                <div style="display:flex; flex-direction:column; align-items:center; gap:5px;">
+                  <div style="display:flex; align-items:flex-end; gap:3px; height:88px;">
+                    <div style="width:10px; height:${ih}px; border-radius:4px 4px 0 0; background:var(--income);" title="${d.ym} 收入 ${fmt(d.inc)}"></div>
+                    <div style="width:10px; height:${eh}px; border-radius:4px 4px 0 0; background:var(--expense);" title="${d.ym} 支出 ${fmt(d.exp)}"></div>
+                  </div>
+                  <span class="xs bold tabular" style="color:${d.ym === state.month ? 'var(--accent-ink)' : 'var(--ink-muted)'};">${Number(d.ym.slice(5))}月</span>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </section>
+      `;
+    }
+
+    function toggleDonut(cat) { state.donutCat = state.donutCat === cat ? null : cat; render(); }
+
+    // ===================== 預算與分期頁 =====================
+    function analyzeInstallments(refYm) {
+      const re = /^(.+?)\s*\((\d+)\/(\d+)期\)$/;
+      const groups = {};
+      state.entries.filter(e => e.type === "支出").forEach(e => {
+        const m = String(e.note || "").trim().match(re);
+        if (!m) return;
+        const ym = ymOf(e.date);
+        if (!/^\d{4}-\d{2}$/.test(ym)) return;
+        const title = m[1].trim(), curIdx = Number(m[2]), tot = Number(m[3]);
+        const startYm = shiftYm(ym, -(curIdx - 1));
+        const key = `${title}|${tot}|${e.category}|${startYm}`;
+        if (!groups[key]) {
+          groups[key] = { title, total: tot, paid: 0, remainAmt: 0, perAmt: Number(e.amount) || 0, endYm: ym };
+        }
+        if (ym <= refYm) groups[key].paid++;
+        else groups[key].remainAmt += Number(e.amount) || 0;
+        if (ym > groups[key].endYm) groups[key].endYm = ym;
+      });
+      return Object.values(groups)
+        .filter(g => g.remainAmt > 0 || g.paid < g.total)
+        .sort((a, b) => a.endYm.localeCompare(b.endYm));
+    }
+
+    function renderBudget(mEntries) {
+      const byCat = {};
+      let totalExp = 0;
+      mEntries.filter(e => e.type === "支出").forEach(e => {
+        const a = Number(e.amount) || 0;
+        totalExp += a;
+        byCat[e.category] = (byCat[e.category] || 0) + a;
+      });
+
+      const budgetKeys = ["總預算", ...Object.keys(state.budgets).filter(k => k !== "總預算")];
+      const budgetCards = budgetKeys.map(k => {
+        const lim = Number(state.budgets[k]) || 0;
+        if (k !== "總預算" && lim <= 0) return "";
+        const spent = k === "總預算" ? totalExp : (byCat[k] || 0);
+        const rawPct = lim > 0 ? Math.round((spent / lim) * 100) : 0;
+        const barPct = Math.min(100, rawPct);
+        const rem = lim - spent;
+        const col = rawPct >= 100 ? "var(--expense)" : rawPct >= 80 ? "var(--warn)" : "var(--income)";
+        const [ico] = catMeta(k);
+        return `
+          <div class="card" style="padding:14px; cursor:pointer;" onclick="openBudgetModal('${esc(k)}')">
+            <div class="row between" style="margin-bottom:8px;">
+              <div class="row gap-2">
+                <div class="cat-avatar" style="width:36px; height:36px; font-size:16px;">${ico}</div>
+                <div>
+                  <div class="sm bold">${esc(k)}</div>
+                  <div class="xs muted tabular">${lim > 0 ? `NT$${fmt(spent)} / ${fmt(lim)}` : "點此設定上限"}</div>
+                </div>
+              </div>
+              <div style="text-align:right;">
+                <div class="sm xbold tabular" style="color:${lim > 0 ? col : 'var(--ink-muted)'};">${lim > 0 ? rawPct + "%" : "未設定"}</div>
+                ${lim > 0 ? `<div class="xs muted tabular">${rem >= 0 ? "剩 " + fmt(rem) : "超 " + fmt(Math.abs(rem))}</div>` : ""}
+              </div>
+            </div>
+            ${lim > 0 ? `<div class="prog-track" style="height:7px;"><div class="prog-fill" style="width:${barPct}%; background:${col};"></div></div>` : ""}
+          </div>
+        `;
+      }).join("");
+
+      const addableCats = state.categories.expense.filter(c => !state.budgets[c]);
+      const insts = analyzeInstallments(state.month);
+
+      return `
+        <section style="display:flex; flex-direction:column; gap:10px;" class="fade-up">
+          <div class="row between" style="padding:0 4px;">
+            <span class="md xbold">🎯 本月預算管理</span>
+            <span class="xs muted">點擊卡片調整上限</span>
+          </div>
+          ${budgetCards}
+          ${addableCats.length ? `
+            <div class="card" style="padding:12px 14px;">
+              <div class="xs muted bold" style="margin-bottom:8px;">＋ 新增分類預算上限</div>
+              <div class="chips-scroll">
+                ${addableCats.map(c => `<button class="chip" onclick="openBudgetModal('${esc(c)}')">${catMeta(c)[0]} ${esc(c)}</button>`).join("")}
+              </div>
+            </div>
+          ` : ""}
+        </section>
+
+        <section class="card fade-up" style="display:flex; flex-direction:column; gap:10px;">
+          <div class="row between">
+            <span class="md xbold">💳 分期付款追蹤</span>
+            <span class="xs muted">${insts.length} 筆進行中</span>
+          </div>
+          ${insts.length ? insts.map(g => {
+            const pct = Math.min(100, Math.round((g.paid / g.total) * 100));
+            return `
+              <div style="padding:12px; border-radius:16px; background:var(--surface-bg); border:1px solid var(--line);">
+                <div class="row between xs" style="margin-bottom:6px;">
+                  <span class="bold">${esc(g.title)}</span>
+                  <span class="bold tabular" style="padding:2px 8px; border-radius:99px; background:var(--accent-soft); color:var(--accent-ink);">第 ${g.paid}/${g.total} 期</span>
+                </div>
+                <div class="prog-track" style="height:7px; margin:8px 0;"><div class="prog-fill" style="width:${pct}%; background:var(--accent);"></div></div>
+                <div class="row between xs muted tabular">
+                  <span>每期 NT$${fmt(g.perAmt)} · ${g.endYm} 結清</span>
+                  <span>未繳 <strong style="color:var(--ink);">NT$${fmt(g.remainAmt)}</strong></span>
+                </div>
+              </div>
+            `;
+          }).join("") : `<div class="xs muted" style="text-align:center; padding:18px 0;">目前沒有進行中的信用卡分期（記一筆時可選 3/6/12 期）</div>`}
+        </section>
+      `;
+    }
+
+    // ===================== 預算 / 固定支出 / 月薪動作 =====================
+    let editingBudgetCat = null;
+    function openBudgetModal(cat) {
+      editingBudgetCat = cat;
+      document.getElementById("bmTitle").textContent = `${catMeta(cat)[0]} 設定「${cat}」每月上限`;
+      document.getElementById("bmInput").value = state.budgets[cat] || "";
+      document.getElementById("budgetModal").classList.add("show");
+      setTimeout(() => document.getElementById("bmInput").focus(), 60);
+    }
+    function closeBudgetModal() { document.getElementById("budgetModal").classList.remove("show"); }
+    function saveBudgetLimit() {
+      const lim = Math.max(0, Math.round(Number(document.getElementById("bmInput").value) || 0));
+      if (!editingBudgetCat) return;
+      if (lim === 0) delete state.budgets[editingBudgetCat];
+      else state.budgets[editingBudgetCat] = lim;
+      saveLocalData();
+      closeBudgetModal();
+      render();
+      mutateCloud({ action: "save_budget", category: editingBudgetCat, limit: lim }, `🎯 已更新「${editingBudgetCat}」預算上限`);
+    }
+
+    function recordSalary() {
+      const sal = Number(state.config["預設月薪"]) || 0;
+      if (sal <= 0) return;
+      const item = { date: `${state.month}-05`, type: "收入", category: "薪資", amount: sal, pay: "現金", note: `${Number(state.month.slice(5))}月薪資` };
+      state.entries.unshift({ ...item, id: "loc_" + Date.now(), row: 0 });
+      saveLocalData();
+      render();
+      mutateCloud({ action: "add", items: [item] }, `💼 已入帳月薪 NT$${fmt(sal)}`);
+    }
+
+    function recordOneFixed(idx) {
+      const pend = getPendingFixed(state.month);
+      const f = pend[idx];
+      if (!f) return;
+      const item = {
+        date: `${state.month}-${String(f.day).padStart(2, "0")}`,
+        type: "支出", category: "每月固定費用", amount: f.amount, pay: f.pay, note: f.name
+      };
+      state.entries.unshift({ ...item, id: "loc_" + Date.now(), row: 0 });
+      saveLocalData();
+      render();
+      mutateCloud({ action: "add", items: [item] }, `📌 已補登「${f.name}」NT$${fmt(f.amount)}`);
+    }
+
+    function recordAllFixed() {
+      const pend = getPendingFixed(state.month);
+      if (!pend.length) return;
+      const items = pend.map(f => ({
+        date: `${state.month}-${String(f.day).padStart(2, "0")}`,
+        type: "支出", category: "每月固定費用", amount: f.amount, pay: f.pay, note: f.name
+      }));
+      items.forEach((it, i) => state.entries.unshift({ ...it, id: `loc_${Date.now()}_${i}`, row: 0 }));
+      saveLocalData();
+      render();
+      mutateCloud({ action: "add", items }, `📌 已一鍵補登 ${items.length} 筆固定支出`);
+    }
+
+    // ===================== 快速記帳抽屜 + 計算機 =====================
+    let form = { editId: null, orig: null, type: "支出", category: "伙食", pay: "行動支付", date: todayISO(), note: "", expr: "", inst: 1, autoMatched: false };
+
+    function openAddSheet(editId = null, presetDate = null) {
+      if (editId) {
+        const target = state.entries.find(e => e.id === editId);
+        if (!target) return;
+        form = {
+          editId: target.id,
+          orig: { row: target.row, date: target.date, amount: target.amount, note: target.note },
+          type: target.type, category: target.category, pay: target.pay,
+          date: target.date, note: target.note, expr: String(target.amount), inst: 1, autoMatched: false
+        };
+      } else {
+        const defDate = presetDate || (state.month === todayISO().slice(0, 7) ? todayISO() : `${state.month}-15`);
+        form = {
+          editId: null, orig: null, type: "支出",
+          category: state.categories.expense[0] || "伙食",
+          pay: "行動支付", date: defDate, note: "", expr: "", inst: 1, autoMatched: false
+        };
+      }
+      document.getElementById("noteInput").value = form.note;
+      document.getElementById("dateInput").value = form.date;
+      document.getElementById("btnDelEntry").style.display = form.editId ? "inline-flex" : "none";
+      document.getElementById("btnSubmitForm").textContent = form.editId ? "儲存修改" : "完成記帳";
+      renderFormUI();
+
+      const ov = document.getElementById("addOverlay");
+      ov.classList.add("show");
+      requestAnimationFrame(() => ov.classList.add("open"));
+    }
+
+    function closeAddSheet() {
+      const ov = document.getElementById("addOverlay");
+      ov.classList.remove("open");
+      setTimeout(() => ov.classList.remove("show"), 240);
+    }
+
+    function setFormType(t) {
+      form.type = t;
+      const list = t === "支出" ? state.categories.expense : state.categories.income;
+      if (!list.includes(form.category)) form.category = list[0];
+      if (t !== "支出") form.inst = 1;
+      form.autoMatched = false;
+      renderFormUI();
+    }
+    function setFormCat(c) { form.category = c; form.autoMatched = false; renderFormUI(); }
+    function setFormPay(p) { form.pay = p; renderFormUI(); }
+    function setFormInst(n) { form.inst = n; if (n > 1) form.pay = "信用卡"; renderFormUI(); }
+
+    function onNoteChange(val) {
+      form.note = val;
+      if (form.type === "支出" && val.trim()) {
+        const low = val.toLowerCase();
+        for (const r of state.rules) {
+          const kws = String(r.keywords || "").split(/[,，、;/|]+/).map(s => s.trim().toLowerCase()).filter(Boolean);
+          if (kws.some(k => low.includes(k)) && state.categories.expense.includes(r.category)) {
+            if (form.category !== r.category) {
+              form.category = r.category;
+              form.autoMatched = true;
+              renderFormUI();
+            }
+            return;
+          }
+        }
+      }
+      if (form.autoMatched) { form.autoMatched = false; renderFormUI(); }
+    }
+
+    function evalExpr(expr) {
+      const clean = String(expr || "").replace(/[^0-9+\-]/g, "");
+      if (!clean) return 0;
+      const toks = clean.match(/[+-]?\d+/g);
+      return toks ? Math.max(0, toks.reduce((s, t) => s + Number(t), 0)) : 0;
+    }
+
+    function padKey(k) {
+      if (k === "C") form.expr = "";
+      else if (k === "BACK") form.expr = form.expr.slice(0, -1);
+      else if (k === "+" || k === "-") {
+        if (!form.expr) return;
+        form.expr = /[+-]$/.test(form.expr) ? form.expr.slice(0, -1) + k : form.expr + k;
+      } else {
+        if (form.expr.length >= 14) return;
+        form.expr = form.expr === "0" ? (k === "00" ? "0" : k) : form.expr + k;
+      }
+      renderAmtUI();
+    }
+
+    function renderAmtUI() {
+      const val = evalExpr(form.expr);
+      document.getElementById("amtDisplay").textContent = fmt(val);
+      let sub = "";
+      if (/[+-]/.test(form.expr)) sub = `算式：${form.expr} = ${fmt(val)}`;
+      else if (form.inst > 1 && val > 0) sub = `分 ${form.inst} 期 · 每期約 NT$${fmt(Math.round(val / form.inst))}`;
+      document.getElementById("exprPreview").textContent = sub;
+    }
+
+    function renderFormUI() {
+      document.getElementById("segExp").classList.toggle("active", form.type === "支出");
+      document.getElementById("segInc").classList.toggle("active", form.type === "收入");
+      document.getElementById("instRow").style.display = (!form.editId && form.type === "支出") ? "flex" : "none";
+
+      document.getElementById("formCatIcon").textContent = catMeta(form.category)[0];
+      document.getElementById("formCatName").textContent = form.category;
+      document.getElementById("autoTag").style.display = form.autoMatched ? "inline-block" : "none";
+
+      document.querySelectorAll(".pay-opt").forEach(b => b.classList.toggle("accent", b.dataset.pay === form.pay));
+      document.querySelectorAll(".inst-opt").forEach(b => b.classList.toggle("active", Number(b.dataset.inst) === form.inst));
+
+      const cats = form.type === "支出" ? state.categories.expense : state.categories.income;
+      document.getElementById("catGrid").innerHTML = cats.map(c => `
+        <button class="cat-cell ${c === form.category ? 'active' : ''}" onclick="setFormCat('${esc(c)}')">
+          <span style="font-size:17px; line-height:1;">${catMeta(c)[0]}</span>
+          <span class="truncate" style="max-width:100%;">${esc(c.replace("每月固定費用", "固定"))}</span>
+        </button>
+      `).join("");
+      renderAmtUI();
+    }
+
+    function submitForm() {
+      const amt = evalExpr(form.expr);
+      if (amt <= 0) { showToast("⚠️ 請先輸入大於 0 的金額", "#B45309"); return; }
+      const dVal = document.getElementById("dateInput").value || todayISO();
+      const noteVal = document.getElementById("noteInput").value.trim();
+
+      if (form.editId) {
+        const idx = state.entries.findIndex(e => e.id === form.editId);
+        if (idx !== -1) {
+          state.entries[idx] = { ...state.entries[idx], date: dVal, type: form.type, category: form.category, amount: amt, pay: form.pay, note: noteVal || form.category };
+        }
+        saveLocalData();
+        closeAddSheet();
+        render();
+        mutateCloud({
+          action: "update", row: form.orig.row, expected: form.orig,
+          date: dVal, type: form.type, category: form.category, amount: amt, pay: form.pay, note: noteVal || form.category
+        }, `✏️ 已更新：${form.category} NT$${fmt(amt)}`);
+        return;
+      }
+
+      // 新增（支援分期拆期，格式完全相容 app.py）
+      const items = [];
+      if (form.type === "支出" && form.inst > 1) {
+        const base = Math.floor(amt / form.inst);
+        const rem = amt % form.inst;
+        const baseNote = noteVal || form.category;
+        for (let i = 0; i < form.inst; i++) {
+          items.push({
+            date: addMonthsISO(dVal, i),
+            type: "支出",
+            category: form.category,
+            amount: base + (i < rem ? 1 : 0),
+            pay: form.pay,
+            note: `${baseNote} (${i + 1}/${form.inst}期)`
+          });
+        }
+      } else {
+        items.push({ date: dVal, type: form.type, category: form.category, amount: amt, pay: form.pay, note: noteVal || form.category });
+      }
+
+      items.forEach((it, i) => state.entries.unshift({ ...it, id: `loc_${Date.now()}_${i}`, row: 0 }));
+      state.month = ymOf(dVal);
+      saveLocalData();
+      closeAddSheet();
+      renderChrome();
+      render();
+      mutateCloud(
+        { action: "add", items },
+        items.length > 1 ? `💳 已建立 ${items.length} 期分期（總額 NT$${fmt(amt)}）` : `⚡ 已入帳：${form.category} NT$${fmt(amt)}`
+      );
+    }
+
+    function deleteCurrentEntry() {
+      if (!form.editId) return;
+      state.entries = state.entries.filter(e => e.id !== form.editId);
+      saveLocalData();
+      closeAddSheet();
+      render();
+      mutateCloud({ action: "delete", row: form.orig.row, expected: form.orig }, "🗑️ 已刪除該筆紀錄");
+    }
+
+    // ===================== 設定抽屜 =====================
+    function openSettingsSheet() {
+      document.getElementById("cfgUrl").value = cfg.url || "";
+      document.getElementById("cfgToken").value = cfg.token || "";
+      document.getElementById("cfgSalary").value = state.config["預設月薪"] || "";
+      document.getElementById("cfgGoal").value = state.config["儲蓄目標"] || "";
+
+      const pill = document.getElementById("connStatePill");
+      if (isCloudConnected()) {
+        pill.textContent = "已連線";
+        pill.style.background = "var(--income-soft)";
+        pill.style.color = "var(--income)";
+      } else {
+        pill.textContent = "未綁定";
+        pill.style.background = "var(--warn-soft)";
+        pill.style.color = "var(--warn)";
+      }
+
+      renderSettingsManagers();
+      renderChrome();
+      const ov = document.getElementById("settingsOverlay");
+      ov.classList.add("show");
+      requestAnimationFrame(() => ov.classList.add("open"));
+    }
+
+    function closeSettingsSheet() {
+      const ov = document.getElementById("settingsOverlay");
+      ov.classList.remove("open");
+      setTimeout(() => ov.classList.remove("show"), 240);
+    }
+
+    function renderSettingsManagers() {
+      document.getElementById("fixedMgrList").innerHTML = state.fixed.map((f, i) => `
+        <div class="row between gap-2 xs" style="padding:7px 10px; border-radius:10px; background:var(--surface-bg); border:1px solid var(--line);">
+          <span class="truncate"><strong>${esc(f.name)}</strong> · NT$${fmt(f.amount)}（每月${f.day}日）</span>
+          <button style="border:0; background:transparent; color:var(--expense); font-weight:700; cursor:pointer;" onclick="removeFixedItem(${i})">刪除</button>
+        </div>
+      `).join("") || `<div class="xs muted">尚未設定固定支出</div>`;
+
+      document.getElementById("rulesMgrList").innerHTML = state.rules.map((r, i) => `
+        <div class="row between gap-2 xs" style="padding:7px 10px; border-radius:10px; background:var(--surface-bg); border:1px solid var(--line);">
+          <span class="truncate"><strong>${catMeta(r.category)[0]} ${esc(r.category)}</strong>：${esc(r.keywords)}</span>
+          <button style="border:0; background:transparent; color:var(--expense); font-weight:700; cursor:pointer;" onclick="removeRuleItem(${i})">刪除</button>
+        </div>
+      `).join("") || `<div class="xs muted">尚未設定規則</div>`;
+
+      document.getElementById("newRuleCat").innerHTML = state.categories.expense
+        .map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+    }
+
+    function saveCloudConfig() {
+      const u = document.getElementById("cfgUrl").value.trim();
+      const t = document.getElementById("cfgToken").value.trim();
+      if (!u.startsWith("https://") || !u.includes("/exec")) {
+        showToast("⚠️ 請貼上正確的 Apps Script 網址（https://... 結尾為 /exec）", "#B45309");
+        return;
+      }
+      if (!t) {
+        showToast("⚠️ 請填入你的 SECRET_TOKEN 暗號", "#B45309");
+        return;
+      }
+      cfg.url = u;
+      cfg.token = t;
+      saveCfg();
+      closeSettingsSheet();
+      renderChrome();
+      syncFromCloud(true);
+    }
+
+    function disconnectCloud() {
+      cfg.url = "";
+      cfg.token = "";
+      saveCfg();
+      state.entries = JSON.parse(JSON.stringify(DEMO_ENTRIES));
+      state.budgets = { ...DEMO_BUDGETS };
+      state.fixed = JSON.parse(JSON.stringify(DEMO_FIXED));
+      state.rules = JSON.parse(JSON.stringify(DEMO_RULES));
+      localStorage.removeItem(K_DATA);
+      closeSettingsSheet();
+      updateSyncUI("已切換回體驗模式", "var(--accent)", false);
+      renderChrome();
+      render();
+      showToast("已切回本機體驗模式", "#334155");
+    }
+
+    function saveSalaryGoal() {
+      const sal = String(Math.max(0, Math.round(Number(document.getElementById("cfgSalary").value) || 0)));
+      const goal = String(Math.max(0, Math.round(Number(document.getElementById("cfgGoal").value) || 0)));
+      state.config["預設月薪"] = sal;
+      state.config["儲蓄目標"] = goal;
+      saveLocalData();
+      render();
+      mutateCloud({ action: "save_config", config: { "預設月薪": sal, "儲蓄目標": goal } }, "✅ 已更新預設月薪與儲蓄目標");
+    }
+
+    function addFixedItem() {
+      const name = document.getElementById("newFixName").value.trim();
+      const amount = Math.round(Number(document.getElementById("newFixAmt").value) || 0);
+      const day = Math.max(1, Math.min(31, Number(document.getElementById("newFixDay").value) || 1));
+      if (!name || amount <= 0) { showToast("⚠️ 請填寫項目名稱與金額", "#B45309"); return; }
+      state.fixed.push({ name, amount, pay: "信用卡", day });
+      document.getElementById("newFixName").value = "";
+      document.getElementById("newFixAmt").value = "";
+      document.getElementById("newFixDay").value = "";
+      saveLocalData();
+      renderSettingsManagers();
+      render();
+      mutateCloud({ action: "save_fixed", fixed: state.fixed }, `📌 已新增固定支出「${name}」`);
+    }
+
+    function removeFixedItem(idx) {
+      state.fixed.splice(idx, 1);
+      saveLocalData();
+      renderSettingsManagers();
+      render();
+      mutateCloud({ action: "save_fixed", fixed: state.fixed }, "🗑️ 已更新固定支出清單");
+    }
+
+    function addRuleItem() {
+      const kw = document.getElementById("newRuleKw").value.trim();
+      const cat = document.getElementById("newRuleCat").value;
+      if (!kw) { showToast("⚠️ 請輸入關鍵字", "#B45309"); return; }
+      state.rules.push({ keywords: kw, category: cat });
+      document.getElementById("newRuleKw").value = "";
+      saveLocalData();
+      renderSettingsManagers();
+      mutateCloud({ action: "save_rules", rules: state.rules }, `✨ 已新增「${cat}」自動分類規則`);
+    }
+
+    function removeRuleItem(idx) {
+      state.rules.splice(idx, 1);
+      saveLocalData();
+      renderSettingsManagers();
+      mutateCloud({ action: "save_rules", rules: state.rules }, "🗑️ 已更新自動分類規則");
+    }
+
+    function exportCSV() {
+      const rows = [["日期", "類型", "分類", "金額", "付款方式", "備註"], ...state.entries.map(e => [e.date, e.type, e.category, e.amount, e.pay, e.note])];
+      const csv = "\uFEFF" + rows.map(r => r.map(v => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      a.download = `我是有錢人_${state.month}.csv`;
+      a.click();
+      showToast("📥 已匯出 CSV 帳本", "#15803D");
+    }
+
+    // ===================== 啟動初始化 & Service Worker =====================
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+    window.addEventListener("online", () => { if (queue.length) flushOfflineQueue(); });
+
+    renderChrome();
+    render();
+    if (isCloudConnected()) {
+      updateSyncUI(state.lastSync ? `快取載入 · 上次 ${state.lastSync}` : "快取載入 · 準備同步", "var(--income)", false);
+      syncFromCloud(false);
+    } else {
+      updateSyncUI("深色極速體驗模式（0.1s 秒開）", "var(--accent)", false);
+    }
+  </script>
+</body>
+</html>
