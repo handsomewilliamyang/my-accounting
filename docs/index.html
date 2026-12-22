@@ -735,14 +735,17 @@
               </div>
             </div>
 
-            <!-- Installment Row (only when adding expense) -->
-            <div id="instRow" class="row between gap-2 xs" style="padding: 6px 10px; border-radius: 12px; background: var(--card-bg); border: 1px solid var(--line);">
-              <span class="muted bold">💳 信用卡分期</span>
-              <div class="row gap-1">
+            <!-- Installment Row (新增或編輯單筆支出時皆可設定／轉為分期) -->
+            <div id="instRow" class="row between gap-2 xs" style="padding: 6px 10px; border-radius: 12px; background: var(--card-bg); border: 1px solid var(--line); flex-wrap: wrap;">
+              <span id="instRowLabel" class="muted bold">💳 信用卡分期</span>
+              <div class="row gap-1" style="flex-wrap: wrap;">
                 <button type="button" class="chip inst-opt active" data-inst="1" onclick="setFormInst(1)">一次付清</button>
                 <button type="button" class="chip inst-opt" data-inst="3" onclick="setFormInst(3)">3期</button>
                 <button type="button" class="chip inst-opt" data-inst="6" onclick="setFormInst(6)">6期</button>
                 <button type="button" class="chip inst-opt" data-inst="12" onclick="setFormInst(12)">12期</button>
+                <input id="instCustomInput" class="input xs tabular" type="number" min="2" max="36" placeholder="自訂期"
+                  oninput="onCustomInstInput(this.value)"
+                  style="width: 68px; padding: 4px 7px; text-align: center; border-radius: 99px;" />
               </div>
             </div>
 
@@ -1164,7 +1167,7 @@
       }
     }
 
-    async function mutateCloud(payload, successMsg) {
+    async function mutateCloud(payload, successMsg, skipAutoSync = false) {
       if (!isCloudConnected()) {
         if (successMsg) showToast(successMsg + "（示範模式）", "#15803D");
         return;
@@ -1176,7 +1179,7 @@
         updateSyncUI(`已同步試算表 · ${state.lastSync}`, "var(--income)", false);
         if (successMsg) showToast(successMsg, "#15803D");
         // 背景重拉最新列號確保與 Tasker 保持 100% 同步
-        setTimeout(() => syncFromCloud(false), 400);
+        if (!skipAutoSync) setTimeout(() => syncFromCloud(false), 400);
       } catch (err) {
         queue.push({ id: Date.now(), payload });
         saveQueue();
@@ -1572,8 +1575,10 @@
       `;
     }
 
-    // ===================== 明細頁 =====================
-    function renderList(mEntries) {
+    // ===================== 明細頁（獨立更新結果區，修正搜尋欄打字與注音組字中斷） =====================
+    let isSearchComposing = false;
+
+    function buildListData(mEntries) {
       const pool = state.searchAll ? state.entries : mEntries;
       const q = state.search.trim().toLowerCase();
       const filtered = pool.filter(e => {
@@ -1584,8 +1589,6 @@
       }).sort((a, b) => b.date.localeCompare(a.date));
 
       const tot = sums(filtered);
-      const cats = ["全部", ...Array.from(new Set(pool.map(e => e.category)))];
-
       const groups = {};
       filtered.forEach(e => {
         if (!groups[e.date]) groups[e.date] = [];
@@ -1609,10 +1612,29 @@
         `;
       }).join("") || `<div class="card xs muted" style="text-align:center; padding:32px;">找不到符合條件的帳目</div>`;
 
+      const summaryHtml = `
+        <span>共 ${filtered.length} 筆 · 點任一筆可編輯</span>
+        <span>淨額 <strong style="color:var(--ink);">${tot.net >= 0 ? "+" : "-"}${fmt(Math.abs(tot.net))}</strong></span>
+      `;
+      return { pool, summaryHtml, listHtml };
+    }
+
+    function renderList(mEntries) {
+      const { pool, summaryHtml, listHtml } = buildListData(mEntries);
+      const cats = ["全部", ...Array.from(new Set(pool.map(e => e.category)))];
+
       return `
         <section class="card fade-up" style="display:flex; flex-direction:column; gap:10px;">
           <div class="row gap-2">
-            <input class="input" type="text" value="${esc(state.search)}" oninput="setSearch(this.value)" placeholder="🔍 搜尋店家、分類、備註或金額…" />
+            <div style="position:relative; flex:1; min-width:0;">
+              <input id="listSearchInput" class="input" type="text" value="${esc(state.search)}"
+                oncompositionstart="isSearchComposing=true"
+                oncompositionend="isSearchComposing=false; setSearch(this.value)"
+                oninput="if(!isSearchComposing) setSearch(this.value)"
+                placeholder="🔍 搜尋店家、分類、備註或金額…" style="padding-right:34px;" />
+              <button id="btnClearSearch" type="button" onclick="clearSearch()"
+                style="display:${state.search ? 'inline-flex' : 'none'}; position:absolute; right:8px; top:50%; transform:translateY(-50%); border:0; background:var(--card-soft); color:var(--ink-muted); width:22px; height:22px; border-radius:99px; align-items:center; justify-content:center; font-size:12px; cursor:pointer;">✕</button>
+            </div>
             <button class="pill-btn" style="padding:9px 12px; flex-shrink:0;" onclick="exportCSV()">匯出 CSV</button>
           </div>
           <div class="row between gap-2 xs">
@@ -1627,16 +1649,38 @@
           <div class="chips-scroll">
             ${cats.map(c => `<button class="chip ${state.filterCat === c ? 'active' : ''}" onclick="setFilterCat('${esc(c)}')">${c === "全部" ? "全部分類" : `${catMeta(c)[0]} ${esc(c)}`}</button>`).join("")}
           </div>
-          <div class="row between xs muted tabular">
-            <span>共 ${filtered.length} 筆 · 點任一筆可編輯</span>
-            <span>淨額 <strong style="color:var(--ink);">${tot.net >= 0 ? "+" : "-"}${fmt(Math.abs(tot.net))}</strong></span>
-          </div>
+          <div id="listSummaryRow" class="row between xs muted tabular">${summaryHtml}</div>
         </section>
-        <div style="display:flex; flex-direction:column; gap:10px;" class="fade-up">${listHtml}</div>
+        <div id="listResultsWrap" style="display:flex; flex-direction:column; gap:10px;" class="fade-up">${listHtml}</div>
       `;
     }
 
-    function setSearch(v) { state.search = v; render(); }
+    function updateListResultsOnly() {
+      const mEntries = state.entries
+        .filter(e => ymOf(e.date) === state.month)
+        .sort((a, b) => b.date.localeCompare(a.date) || (b.row || 0) - (a.row || 0));
+      const { summaryHtml, listHtml } = buildListData(mEntries);
+      const sumEl = document.getElementById("listSummaryRow");
+      const wrapEl = document.getElementById("listResultsWrap");
+      const clrBtn = document.getElementById("btnClearSearch");
+      if (sumEl) sumEl.innerHTML = summaryHtml;
+      if (wrapEl) wrapEl.innerHTML = listHtml;
+      if (clrBtn) clrBtn.style.display = state.search ? "inline-flex" : "none";
+    }
+
+    function setSearch(v) {
+      state.search = v;
+      if (document.getElementById("listResultsWrap")) updateListResultsOnly();
+      else render();
+    }
+
+    function clearSearch() {
+      state.search = "";
+      const inp = document.getElementById("listSearchInput");
+      if (inp) { inp.value = ""; inp.focus(); }
+      updateListResultsOnly();
+    }
+
     function setFilterType(t) { state.filterType = t; render(); }
     function setFilterCat(c) { state.filterCat = c; render(); }
     function setSearchAll(b) { state.searchAll = b; render(); }
@@ -2035,7 +2079,24 @@
     }
     function setFormCat(c) { form.category = c; form.autoMatched = false; renderFormUI(); }
     function setFormPay(p) { form.pay = p; renderFormUI(); }
-    function setFormInst(n) { form.inst = n; if (n > 1) form.pay = "信用卡"; renderFormUI(); }
+    function setFormInst(n) {
+      form.inst = Math.max(1, Math.min(36, parseInt(n, 10) || 1));
+      if (form.inst > 1) form.pay = "信用卡";
+      const cust = document.getElementById("instCustomInput");
+      if (cust && [1, 3, 6, 12].includes(form.inst)) cust.value = "";
+      renderFormUI();
+    }
+
+    function onCustomInstInput(val) {
+      const n = parseInt(val, 10);
+      if (isFinite(n) && n >= 2 && n <= 36) {
+        form.inst = n;
+        form.pay = "信用卡";
+      } else if (!String(val || "").trim()) {
+        form.inst = 1;
+      }
+      renderFormUI(true);
+    }
 
     function onNoteChange(val) {
       form.note = val;
@@ -2186,10 +2247,26 @@
       document.getElementById("exprPreview").textContent = sub;
     }
 
-    function renderFormUI() {
+    function renderFormUI(fromCustomInst = false) {
       document.getElementById("segExp").classList.toggle("active", form.type === "支出");
       document.getElementById("segInc").classList.toggle("active", form.type === "收入");
-      document.getElementById("instRow").style.display = (!form.editId && form.type === "支出") ? "flex" : "none";
+
+      const alreadyInst = Boolean(form.editId && /\(\d+\/\d+期\)$/.test(String(form.orig && form.orig.note || "").trim()));
+      const showInst = form.type === "支出" && !alreadyInst;
+      document.getElementById("instRow").style.display = showInst ? "flex" : "none";
+      const instLabel = document.getElementById("instRowLabel");
+      if (instLabel) instLabel.textContent = form.editId ? "💳 轉為分期模式" : "💳 信用卡分期";
+
+      if (!fromCustomInst) {
+        const cust = document.getElementById("instCustomInput");
+        if (cust) cust.value = (form.inst > 1 && ![3, 6, 12].includes(form.inst)) ? String(form.inst) : "";
+      }
+
+      const submitLabel = (form.editId && form.type === "支出" && form.inst > 1)
+        ? `轉為 ${form.inst} 期`
+        : (form.editId ? "儲存修改" : (form.type === "支出" && form.inst > 1 ? `建立 ${form.inst} 期` : "完成記帳"));
+      document.getElementById("btnSubmitForm").textContent = submitLabel;
+      document.getElementById("btnCompactSubmit").textContent = submitLabel;
 
       document.getElementById("formCatIcon").textContent = catMeta(form.category)[0];
       document.getElementById("formCatName").textContent = form.category;
@@ -2208,7 +2285,7 @@
       renderAmtUI(false);
     }
 
-    function submitForm() {
+    async function submitForm() {
       const amt = evalExpr(form.expr);
       if (amt <= 0) { showToast("⚠️ 請先輸入大於 0 的金額", "#B45309"); return; }
       const dVal = document.getElementById("dateInput").value || todayISO();
@@ -2216,6 +2293,52 @@
 
       if (form.editId) {
         const idx = state.entries.findIndex(e => e.id === form.editId);
+
+        // 編輯單筆支出並轉為分期模式：原列改為 (1/N期)，其餘 (2/N期 ~ N/N期) 自動寫入未來月份
+        if (form.type === "支出" && form.inst > 1) {
+          const base = Math.floor(amt / form.inst);
+          const rem = amt % form.inst;
+          const baseNote = (noteVal || form.category).replace(/\s*\(\d+\/\d+期\)$/, "").trim();
+          const firstItem = {
+            date: dVal,
+            type: "支出",
+            category: form.category,
+            amount: base + (rem > 0 ? 1 : 0),
+            pay: form.pay,
+            note: `${baseNote} (1/${form.inst}期)`
+          };
+          const futureItems = [];
+          for (let i = 1; i < form.inst; i++) {
+            futureItems.push({
+              date: addMonthsISO(dVal, i),
+              type: "支出",
+              category: form.category,
+              amount: base + (i < rem ? 1 : 0),
+              pay: form.pay,
+              note: `${baseNote} (${i + 1}/${form.inst}期)`
+            });
+          }
+
+          if (idx !== -1) {
+            state.entries[idx] = { ...state.entries[idx], ...firstItem };
+          }
+          futureItems.forEach((it, i) => state.entries.unshift({ ...it, id: `loc_${Date.now()}_${i}`, row: 0 }));
+          saveLocalData();
+          closeAddSheet();
+          renderChrome();
+          render();
+
+          await mutateCloud({
+            action: "update", row: form.orig.row, expected: form.orig,
+            ...firstItem
+          }, "", true);
+          mutateCloud(
+            { action: "add", items: futureItems },
+            `💳 已轉為 ${form.inst} 期分期（總額 NT$${fmt(amt)}，每期約 NT$${fmt(Math.round(amt / form.inst))}）`
+          );
+          return;
+        }
+
         if (idx !== -1) {
           state.entries[idx] = { ...state.entries[idx], date: dVal, type: form.type, category: form.category, amount: amt, pay: form.pay, note: noteVal || form.category };
         }
