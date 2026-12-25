@@ -213,11 +213,15 @@
       transition: transform 0.1s, opacity 0.15s;
     }
     .pill-btn:active { transform: scale(0.95); }
+    .pill-btn:disabled { opacity: 0.6; cursor: wait; }
     .pill-btn.accent {
       background: var(--accent-soft); color: var(--accent-ink); border-color: rgba(255, 138, 101, 0.35);
     }
     .pill-btn.solid {
       background: var(--accent); color: #0B0E14; border-color: transparent;
+    }
+    .pill-btn.danger {
+      background: var(--expense-soft); color: var(--expense); border-color: rgba(251, 113, 133, 0.35);
     }
     .app-theme[data-theme="pastel"] .pill-btn.solid,
     .app-theme[data-theme="minimal"] .pill-btn.solid { color: #FFFFFF; }
@@ -343,7 +347,7 @@
     .app-theme[data-theme="pastel"] .cal-day.selected,
     .app-theme[data-theme="minimal"] .cal-day.selected { color: #FFFFFF; }
 
-    /* Inputs & chips (16px font-size prevents iOS Safari auto-zoom on tap) */
+    /* Inputs & chips */
     .input {
       width: 100%; padding: 11px 13px; border-radius: 13px;
       background: var(--surface-bg); border: 1px solid var(--line);
@@ -397,7 +401,7 @@
     .app-theme[data-theme="minimal"] .fab { color: #FFFFFF; }
     .fab:active { transform: scale(0.92); }
 
-    /* ========== 底部抽屜（快速記帳 + 設定） ========== */
+    /* ========== 底部抽屜 ========== */
     .overlay {
       position: fixed; inset: 0; z-index: 50; display: none;
     }
@@ -460,14 +464,14 @@
     .app-theme[data-theme="pastel"] .num-key.submit,
     .app-theme[data-theme="minimal"] .num-key.submit { color: #FFFFFF; }
 
-    /* Center modal (Budget edit) */
+    /* Center modal */
     .center-modal {
       position: fixed; inset: 0; z-index: 60;
       display: none; align-items: center; justify-content: center; padding: 16px;
     }
     .center-modal.show { display: flex; }
     .modal-card {
-      position: relative; z-index: 1; width: 100%; max-width: 380px;
+      position: relative; z-index: 1; width: 100%; max-width: 400px;
       background: var(--card-bg); border: 1px solid var(--line);
       border-radius: 24px; padding: 20px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
     }
@@ -485,6 +489,7 @@
       font-size: 14px; font-weight: 700; color: #FFFFFF;
       box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
       display: flex; align-items: center; gap: 8px;
+      line-height: 1.4;
     }
 
     /* Demo Banner */
@@ -500,7 +505,7 @@
     @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
     .fade-up { animation: fadeUp 0.2s ease-out both; }
 
-    /* Responsive Bento containers (mobile = stacked, desktop >= 820px = wide 2-column dashboard) */
+    /* Responsive Bento containers */
     .bento-2col { display: flex; flex-direction: column; gap: 14px; }
     .bento-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
     .desk-nav { display: none; align-items: center; gap: 6px; }
@@ -585,7 +590,6 @@
       .entry-row { padding: 14px 6px; }
       .cat-avatar { width: 46px; height: 46px; font-size: 22px; }
 
-      /* Centered crisp modal on desktop instead of narrow bottom sheet */
       .sheet {
         bottom: auto;
         top: 50%;
@@ -653,7 +657,7 @@
           </div>
           <div class="row gap-1">
             <button id="btnBackToday" class="pill-btn" style="display:none;" onclick="goTodayMonth()">回本月</button>
-            <button id="btnQueueBadge" class="pill-btn accent" style="display:none;" onclick="flushOfflineQueue()">⏳ 待傳 0</button>
+            <button id="btnQueueBadge" class="pill-btn accent" style="display:none;" onclick="onQueueBadgeClick()">⏳ 待傳 0</button>
           </div>
         </div>
       </header>
@@ -703,7 +707,7 @@
               </div>
             </div>
 
-            <!-- Amount Display (直接鍵盤輸入 + 即時四則運算 + 計算機共用) -->
+            <!-- Amount Display -->
             <div class="amt-box" style="gap: 10px;">
               <div class="min-w-0">
                 <div class="row gap-1 xs muted">
@@ -720,7 +724,7 @@
               </div>
             </div>
 
-            <!-- Note + Date (點擊整格開日曆 + 今天/昨天快選) + Pay -->
+            <!-- Note + Date + Pay -->
             <input id="noteInput" class="input" type="text" oninput="onNoteChange(this.value)"
               onkeydown="if(event.key==='Enter'){event.preventDefault();submitForm();}"
               placeholder="輸入備註（例：星巴克、全聯、中油，自動套用分類規則）" />
@@ -740,7 +744,7 @@
               </div>
             </div>
 
-            <!-- Installment Row (新增或編輯單筆支出時皆可設定／轉為分期) -->
+            <!-- Installment Row -->
             <div id="instRow" class="row between gap-2 xs" style="padding: 8px 11px; border-radius: 12px; background: var(--card-bg); border: 1px solid var(--line); flex-wrap: wrap;">
               <span id="instRowLabel" class="muted bold">💳 信用卡分期</span>
               <div class="row gap-1" style="flex-wrap: wrap;">
@@ -763,7 +767,7 @@
               <button type="button" id="btnTogglePad" class="pill-btn" style="padding: 5px 10px; flex-shrink: 0;" onclick="toggleNumpad()">隱藏計算機</button>
             </div>
 
-            <!-- Calculator Numpad (支援四則運算 + - × ÷ =) -->
+            <!-- Calculator Numpad -->
             <div id="numpadWrap" class="numpad">
               <button type="button" class="num-key xs muted" onclick="padKey('C')">清除</button>
               <button type="button" class="num-key op" onclick="padKey('/')">÷</button>
@@ -804,6 +808,17 @@
             <div class="row between">
               <span class="md xbold">⚙️ 連線與系統設定</span>
               <button class="icon-btn" onclick="closeSettingsSheet()">✕</button>
+            </div>
+
+            <!-- Queue Alert Card inside Settings (when stuck items exist) -->
+            <div id="settingsQueueCard" class="card" style="display:none; padding: 15px; border-color: rgba(251, 191, 36, 0.45); background: var(--warn-soft);">
+              <div class="row between gap-2">
+                <div class="min-w-0">
+                  <div id="settingsQueueTitle" class="sm xbold" style="color: var(--warn);">⏳ 目前有 0 筆待傳指令</div>
+                  <div class="xs muted">若因舊列號衝突導致無法補傳，可直接檢視原因或一鍵清除。</div>
+                </div>
+                <button type="button" class="pill-btn accent" style="flex-shrink:0;" onclick="closeSettingsSheet(); openQueueModal();">檢視／清除</button>
+              </div>
             </div>
 
             <!-- Cloud Connection -->
@@ -899,7 +914,7 @@
         </div>
       </div>
 
-      <!-- Triage Inbox Modal (其他支出快速整理箱) -->
+      <!-- Triage Inbox Modal -->
       <div id="triageOverlay" class="overlay">
         <div class="backdrop" onclick="closeTriageSheet()"></div>
         <div class="sheet">
@@ -939,6 +954,25 @@
           <div class="row gap-2">
             <button class="pill-btn" style="flex:1; justify-content:center; padding:11px;" onclick="closeBudgetModal()">取消</button>
             <button class="pill-btn solid" style="flex:1; justify-content:center; padding:11px;" onclick="saveBudgetLimit()">儲存上限</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Offline Queue Inspect & Clear Modal -->
+      <div id="queueModal" class="center-modal">
+        <div class="backdrop" onclick="closeQueueModal()"></div>
+        <div class="modal-card fade-up" style="display:flex; flex-direction:column; gap:14px; max-height: 82vh;">
+          <div class="row between">
+            <span id="qmTitle" class="md xbold">⏳ 待傳雲端佇列</span>
+            <button class="icon-btn" onclick="closeQueueModal()">✕</button>
+          </div>
+          <div class="xs muted">
+            以下指令尚未寫入試算表。若因舊列號失效導致無法補傳，且試算表內已有最新帳目，可直接清除卡住的佇列。
+          </div>
+          <div id="qmList" style="display:flex; flex-direction:column; gap:8px; overflow-y:auto; max-height: 260px;"></div>
+          <div class="row gap-2">
+            <button type="button" class="pill-btn accent" style="flex:1; justify-content:center; padding:11px;" onclick="flushOfflineQueue(false)">↻ 再次重傳</button>
+            <button type="button" class="pill-btn danger" style="flex:1; justify-content:center; padding:11px;" onclick="clearOfflineQueue()">🗑️ 一鍵清除卡住佇列</button>
           </div>
         </div>
       </div>
@@ -1008,6 +1042,9 @@
 
     let cfg = { url: "", token: "", theme: "dark", privacy: false };
     let queue = [];
+    let needsResync = false;
+    let isFlushingQueue = false;
+
     let state = {
       tab: "home",
       month: todayISO().slice(0, 7),
@@ -1118,10 +1155,35 @@
       b.textContent = msg;
       t.classList.add("show");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+      toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
     }
 
-    // ===================== 雲端 API 通訊（零 CORS Preflight） =====================
+    function describeQueuePayload(p) {
+      if (!p || !p.action) return "未知指令";
+      if (p.action === "add") {
+        const items = Array.isArray(p.items) ? p.items : [];
+        if (items.length === 1) {
+          const it = items[0];
+          return `新增：${it.note || it.category || "帳目"} NT$${fmtRaw(it.amount)}`;
+        }
+        return `新增分期共 ${items.length} 筆`;
+      }
+      if (p.action === "update") {
+        return `修改第 ${p.row || "?"} 列：${p.note || p.category || ""} NT$${fmtRaw(p.amount)}`;
+      }
+      if (p.action === "delete") {
+        const exp = p.expected || {};
+        return `刪除第 ${p.row || "?"} 列：${exp.note || ""} NT$${fmtRaw(exp.amount)}`;
+      }
+      if (p.action === "save_budget") return `更新「${p.category}」預算上限`;
+      if (p.action === "save_fixed") return "更新每月固定支出清單";
+      if (p.action === "save_rules") return "更新自動分類規則";
+      if (p.action === "save_categories") return "更新自訂分類清單";
+      if (p.action === "save_config") return "更新預設月薪與儲蓄目標";
+      return `雲端同步指令（${p.action}）`;
+    }
+
+    // ===================== 雲端 API 通訊 =====================
     async function apiPost(payload) {
       if (!isCloudConnected()) return { ok: true, localOnly: true };
       const res = await fetch(cfg.url, {
@@ -1132,7 +1194,7 @@
       const text = await res.text();
       let data;
       try { data = JSON.parse(text); } catch (_) { throw new Error("Apps Script 回傳非 JSON（請確認部署權限為「所有人」）"); }
-      if (!data.ok) throw new Error(data.error || "API 錯誤");
+      if (!data.ok) throw new Error(data.error || "試算表拒絕此指令");
       return data;
     }
 
@@ -1141,7 +1203,10 @@
         if (manual) showToast("目前為本機示範模式，點右上角 ⚙️ 即可綁定 Google 試算表", "#334155");
         return;
       }
-      if (state.syncing) return;
+      if (state.syncing) {
+        if (!manual) needsResync = true;
+        return;
+      }
       state.syncing = true;
       updateSyncUI("同步試算表中…", "var(--warn)", true);
 
@@ -1169,6 +1234,10 @@
         if (manual) showToast(`⚠️ 同步失敗：${err.message}`, "#B91C1C");
       } finally {
         state.syncing = false;
+        if (needsResync) {
+          needsResync = false;
+          setTimeout(() => syncFromCloud(false), 250);
+        }
       }
     }
 
@@ -1177,40 +1246,122 @@
         if (successMsg) showToast(successMsg + "（示範模式）", "#15803D");
         return;
       }
+      // 防呆：避免尚無有效試算表列號的修改／刪除指令進入佇列
+      if ((payload.action === "update" || payload.action === "delete") && (!payload.row || Number(payload.row) < 2)) {
+        showToast("⚠️ 此筆資料尚未取得試算表列號，正在重新同步，請稍後再試", "#B45309");
+        syncFromCloud(false);
+        return;
+      }
       try {
         updateSyncUI("背景寫入試算表…", "var(--warn)", true);
         await apiPost(payload);
         state.lastSync = new Date().toTimeString().slice(0, 5);
         updateSyncUI(`已同步試算表 · ${state.lastSync}`, "var(--income)", false);
         if (successMsg) showToast(successMsg, "#15803D");
-        // 背景重拉最新列號確保與 Tasker 保持 100% 同步
-        if (!skipAutoSync) setTimeout(() => syncFromCloud(false), 400);
+        if (!skipAutoSync) setTimeout(() => syncFromCloud(false), 250);
       } catch (err) {
-        queue.push({ id: Date.now(), payload });
+        const errMsg = (err && err.message) ? err.message : "網路連線異常";
+        queue.push({ id: Date.now(), label: describeQueuePayload(payload), lastError: errMsg, payload });
         saveQueue();
-        updateSyncUI("已暫存待傳佇列（連線後自動補傳）", "var(--warn)", false);
-        showToast(`⏳ 網路不穩，已先記在手機上（待傳 ${queue.length} 筆）`, "#B45309");
+        updateSyncUI("有待傳指令（點右上角可重傳或清除）", "var(--warn)", false);
+        showToast(`⏳ 寫入失敗（${errMsg}），已暫存至待傳佇列`, "#B45309");
       }
     }
 
+    async function onQueueBadgeClick() {
+      if (!queue.length) return;
+      if (!isCloudConnected()) {
+        openQueueModal();
+        showToast("⚠️ 尚未綁定試算表，無法補傳（可點下方一鍵清除）", "#B45309");
+        return;
+      }
+      await flushOfflineQueue(false);
+    }
+
     async function flushOfflineQueue(silent = false) {
-      if (!isCloudConnected() || !queue.length) return;
+      if (!isCloudConnected() || !queue.length || isFlushingQueue) return;
+      isFlushingQueue = true;
+      const badge = document.getElementById("btnQueueBadge");
+      if (badge && !silent) {
+        badge.disabled = true;
+        badge.textContent = "⏳ 重傳中…";
+      }
+
       const remain = [];
       let sent = 0;
-      for (const job of queue) {
-        try {
-          await apiPost(job.payload);
-          sent++;
-        } catch (_) {
-          remain.push(job);
+      let lastErr = "";
+
+      try {
+        for (const job of queue) {
+          const p = job.payload || {};
+          if ((p.action === "update" || p.action === "delete") && (!p.row || Number(p.row) < 2)) {
+            lastErr = "舊資料列號尚未同步（無效列號），請直接清除此卡住項目";
+            remain.push({ ...job, lastError: lastErr });
+            continue;
+          }
+          try {
+            await apiPost(p);
+            sent++;
+          } catch (err) {
+            lastErr = (err && err.message) ? err.message : "連線失敗";
+            remain.push({ ...job, lastError: lastErr });
+          }
         }
+        queue = remain;
+        saveQueue();
+
+        if (!silent) {
+          if (remain.length === 0 && sent > 0) {
+            closeQueueModal();
+            showToast(`✅ 已成功補傳 ${sent} 筆紀錄至試算表`, "#15803D");
+            syncFromCloud(false);
+          } else if (remain.length > 0) {
+            const prefix = sent > 0 ? `已補傳 ${sent} 筆，仍有 ${remain.length} 筆失敗` : `補傳失敗（${remain.length} 筆）`;
+            showToast(`⚠️ ${prefix}：${lastErr}`, "#B91C1C");
+            openQueueModal();
+            if (sent > 0) syncFromCloud(false);
+          }
+        } else if (sent > 0) {
+          syncFromCloud(false);
+        }
+      } finally {
+        isFlushingQueue = false;
+        if (badge) badge.disabled = false;
+        updateQueueBadge();
       }
-      queue = remain;
+    }
+
+    function openQueueModal() {
+      document.getElementById("qmTitle").textContent = `⏳ 待傳雲端佇列（${queue.length} 筆）`;
+      const listEl = document.getElementById("qmList");
+      if (!queue.length) {
+        listEl.innerHTML = `<div class="xs muted" style="text-align:center; padding:18px 0;">目前沒有待傳指令 ✨</div>`;
+      } else {
+        listEl.innerHTML = queue.map((job, idx) => {
+          const title = job.label || describeQueuePayload(job.payload);
+          const errText = job.lastError || "尚未重試或等待連線中";
+          return `
+            <div style="padding:11px 12px; border-radius:14px; background:var(--surface-bg); border:1px solid var(--line); display:flex; flex-direction:column; gap:4px;">
+              <div class="xs bold">${idx + 1}. ${esc(title)}</div>
+              <div class="xs" style="color:var(--expense);">原因：${esc(errText)}</div>
+            </div>
+          `;
+        }).join("");
+      }
+      document.getElementById("queueModal").classList.add("show");
+    }
+
+    function closeQueueModal() {
+      document.getElementById("queueModal").classList.remove("show");
+    }
+
+    function clearOfflineQueue() {
+      const count = queue.length;
+      queue = [];
       saveQueue();
-      if (!silent && sent > 0) {
-        showToast(`✅ 已補傳 ${sent} 筆離線紀錄至試算表`, "#15803D");
-        syncFromCloud(false);
-      }
+      closeQueueModal();
+      showToast(`🗑️ 已清除 ${count} 筆卡住的待傳指令`, "#15803D");
+      if (isCloudConnected()) syncFromCloud(false);
     }
 
     function updateSyncUI(text, dotColor, spinning) {
@@ -1362,7 +1513,6 @@
         ? `<span class="delta-badge">${expDiff <= 0 ? "▼ 較上月省 " : "▲ 較上月多 "}NT$${fmt(Math.abs(expDiff))}</span>`
         : "";
 
-      // Demo notice banner when not yet connected
       const demoBanner = !isCloudConnected() ? `
         <div class="demo-banner fade-up">
           <div class="xs">
@@ -1373,7 +1523,6 @@
         </div>
       ` : "";
 
-      // Total budget + daily allowance
       const totalLimit = Number(state.budgets["總預算"]) || 0;
       let budgetCardHtml = "";
       if (totalLimit > 0) {
@@ -1402,7 +1551,6 @@
         `;
       }
 
-      // Pending fixed + quick salary
       const pendingFix = getPendingFixed(state.month);
       const hasSalary = mEntries.some(e => e.type === "收入" && e.category === "薪資");
       const defaultSalary = Number(state.config["預設月薪"]) || 0;
@@ -1440,7 +1588,6 @@
         </section>
       ` : "";
 
-      // 「其他支出」待分類整理箱提醒
       const monthUncat = mEntries.filter(e => e.type === "支出" && e.category === "其他支出");
       const allUncat = state.entries.filter(e => e.type === "支出" && e.category === "其他支出");
       const triageCardHtml = allUncat.length ? `
@@ -1562,6 +1709,7 @@
       const [icon] = catMeta(e.category);
       const isInc = e.type === "收入";
       const payIco = e.pay === "信用卡" ? "💳" : e.pay === "行動支付" ? "📱" : "💵";
+      const isRowPending = isCloudConnected() && (!e.row || Number(e.row) < 2);
       return `
         <div class="entry-row" onclick="openAddSheet('${esc(e.id)}')">
           <div class="row gap-2 min-w-0">
@@ -1569,7 +1717,7 @@
             <div class="min-w-0">
               <div class="sm bold truncate">${esc(e.note || e.category)}</div>
               <div class="xs muted truncate" style="margin-top:2px;">
-                ${esc(e.category)} · ${payIco} ${esc(e.pay)} · <span class="tabular">${esc(e.date.slice(5))}</span>
+                ${esc(e.category)} · ${payIco} ${esc(e.pay)} · <span class="tabular">${esc(e.date.slice(5))}</span>${isRowPending ? `<span style="color:var(--warn); font-weight:700;"> · ⏳ 同步列號中</span>` : ""}
               </div>
             </div>
           </div>
@@ -1580,7 +1728,7 @@
       `;
     }
 
-    // ===================== 明細頁（獨立更新結果區，修正搜尋欄打字與注音組字中斷） =====================
+    // ===================== 明細頁 =====================
     let isSearchComposing = false;
 
     function buildListData(mEntries) {
@@ -1690,7 +1838,7 @@
     function setFilterCat(c) { state.filterCat = c; render(); }
     function setSearchAll(b) { state.searchAll = b; render(); }
 
-    // ===================== 圖表頁（純 SVG 零依賴） =====================
+    // ===================== 圖表頁 =====================
     function renderChart(mEntries) {
       const exp = mEntries.filter(e => e.type === "支出");
       const totalExp = exp.reduce((s, e) => s + (Number(e.amount) || 0), 0);
@@ -1720,7 +1868,6 @@
       const cVal = active ? byCat[active] : totalExp;
       const cSub = active && totalExp > 0 ? `佔 ${Math.round(byCat[active] / totalExp * 100)}%` : `${exp.length} 筆消費`;
 
-      // Recent up to 6 months trend
       const trendYms = [];
       for (let i = 5; i >= 0; i--) trendYms.push(shiftYm(state.month, -i));
       const trend = trendYms.map(ym => ({ ym, ...sums(state.entries.filter(e => ymOf(e.date) === ym)) }));
@@ -2032,6 +2179,12 @@
       if (editId) {
         const target = state.entries.find(e => e.id === editId);
         if (!target) return;
+        // 防呆：剛新增的帳目若尚未取回試算表列號，先阻擋編輯並觸發同步，避免 row=0 衝突
+        if (isCloudConnected() && (!target.row || Number(target.row) < 2)) {
+          showToast("⏳ 此筆剛新增，正在取得試算表列號，請稍候 1 秒再編輯", "#B45309");
+          syncFromCloud(false);
+          return;
+        }
         form = {
           editId: target.id,
           orig: { row: target.row, date: target.date, amount: target.amount, note: target.note },
@@ -2059,7 +2212,6 @@
       ov.classList.add("show");
       requestAnimationFrame(() => ov.classList.add("open"));
 
-      // 電腦版自動聚焦金額欄，打開就能直接用鍵盤打數字與 +-*/
       if (window.innerWidth >= 820) {
         setTimeout(() => {
           const inp = document.getElementById("amtInput");
@@ -2122,7 +2274,6 @@
       if (form.autoMatched) { form.autoMatched = false; renderFormUI(); }
     }
 
-    // 安全四則運算解析器（支援 + - * / × ÷ 小數與括號，不用 eval）
     function evalExpr(raw) {
       let s = String(raw || "")
         .replace(/,/g, "")
@@ -2183,7 +2334,6 @@
     }
 
     function onAmtDirectInput(val) {
-      // 允許直接輸入數字與 + - * / × ÷ . ( )，將全形符號轉半形
       const cleaned = String(val || "")
         .replace(/[＋]/g, "+")
         .replace(/[－−]/g, "-")
@@ -2297,9 +2447,13 @@
       const noteVal = document.getElementById("noteInput").value.trim();
 
       if (form.editId) {
+        if (isCloudConnected() && (!form.orig || !form.orig.row || Number(form.orig.row) < 2)) {
+          showToast("⚠️ 尚未取得試算表列號，請先等待同步完成", "#B45309");
+          syncFromCloud(false);
+          return;
+        }
         const idx = state.entries.findIndex(e => e.id === form.editId);
 
-        // 編輯單筆支出並轉為分期模式：原列改為 (1/N期)，其餘 (2/N期 ~ N/N期) 自動寫入未來月份
         if (form.type === "支出" && form.inst > 1) {
           const base = Math.floor(amt / form.inst);
           const rem = amt % form.inst;
@@ -2357,7 +2511,6 @@
         return;
       }
 
-      // 新增（支援分期拆期，格式完全相容 app.py）
       const items = [];
       if (form.type === "支出" && form.inst > 1) {
         const base = Math.floor(amt / form.inst);
@@ -2391,6 +2544,11 @@
 
     function deleteCurrentEntry() {
       if (!form.editId) return;
+      if (isCloudConnected() && (!form.orig || !form.orig.row || Number(form.orig.row) < 2)) {
+        showToast("⚠️ 尚未取得試算表列號，請先等待同步完成", "#B45309");
+        syncFromCloud(false);
+        return;
+      }
       state.entries = state.entries.filter(e => e.id !== form.editId);
       saveLocalData();
       closeAddSheet();
@@ -2404,6 +2562,16 @@
       document.getElementById("cfgToken").value = cfg.token || "";
       document.getElementById("cfgSalary").value = state.config["預設月薪"] || "";
       document.getElementById("cfgGoal").value = state.config["儲蓄目標"] || "";
+
+      const sqCard = document.getElementById("settingsQueueCard");
+      if (sqCard) {
+        if (queue.length > 0) {
+          sqCard.style.display = "block";
+          document.getElementById("settingsQueueTitle").textContent = `⏳ 目前有 ${queue.length} 筆待傳指令`;
+        } else {
+          sqCard.style.display = "none";
+        }
+      }
 
       const pill = document.getElementById("connStatePill");
       const copyBtn = document.getElementById("btnCopySyncLink");
@@ -2492,7 +2660,7 @@
       renderCatManager();
     }
 
-    // ===================== 自訂分類管理（同步至「分類設定」分頁） =====================
+    // ===================== 自訂分類管理 =====================
     const PROTECTED_CATS = new Set(["其他支出", "每月固定費用", "其他收入"]);
     let catMgrTab = "expense";
 
@@ -2524,7 +2692,6 @@
       if (!name) { showToast("⚠️ 請輸入分類名稱", "#B45309"); return; }
       const list = catMgrTab === "income" ? state.categories.income : state.categories.expense;
       if (list.includes(name)) { showToast(`⚠️ 分類「${name}」已經存在囉`, "#B45309"); return; }
-      // 放在「其他支出 / 每月固定費用 / 其他收入」之前更順手
       const tailIdx = list.findIndex(c => PROTECTED_CATS.has(c));
       if (tailIdx !== -1) list.splice(tailIdx, 0, name);
       else list.push(name);
@@ -2547,7 +2714,7 @@
       mutateCloud({ action: "save_categories", categories: state.categories }, `🗑️ 已刪除分類「${name}」`);
     }
 
-    // ===================== 「其他支出」快速整理箱（含自動學習規則） =====================
+    // ===================== 「其他支出」快速整理箱 =====================
     let triageAllMonths = false;
 
     function openTriageSheet(allMonths = false) {
@@ -2572,7 +2739,6 @@
     function extractMerchantKeyword(note) {
       let s = String(note || "").trim();
       if (!s) return "";
-      // 移除常見銀行／行動支付前綴與「刷 XXX 元」字樣，抓出乾淨的店家關鍵字
       s = s.replace(/^(?:LINE\s*Pay|街口支付|街口|全支付|悠遊付|icash\s*Pay|台灣Pay|LINE\s*Bank信用卡|[\u4e00-\u9fa5A-Za-z0-9]{2,8}信用卡)\s*/i, "");
       s = s.replace(/刷\s*[0-9,.]+\s*元$/i, "").replace(/\(\d+\/\d+期\)$/, "").trim();
       if (!s || s === "其他支出" || /^\d+$/.test(s)) return "";
@@ -2631,6 +2797,11 @@
     function applyTriageItem(entryId, safeId) {
       const entry = state.entries.find(e => e.id === entryId);
       if (!entry) return;
+      if (isCloudConnected() && (!entry.row || Number(entry.row) < 2)) {
+        showToast("⏳ 此筆資料正在同步列號，請稍候 1 秒再分類", "#B45309");
+        syncFromCloud(false);
+        return;
+      }
       const newCat = document.getElementById(`${safeId}_cat`).value;
       const learn = document.getElementById(`${safeId}_learn`).checked;
       const kw = String(document.getElementById(`${safeId}_kw`).value || "").trim();
@@ -2770,6 +2941,7 @@
         closeSettingsSheet();
         closeTriageSheet();
         closeBudgetModal();
+        closeQueueModal();
       }
     });
 
@@ -2777,7 +2949,7 @@
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
       navigator.serviceWorker.register("./sw.js").catch(() => {});
     }
-    window.addEventListener("online", () => { if (queue.length) flushOfflineQueue(); });
+    window.addEventListener("online", () => { if (queue.length) flushOfflineQueue(false); });
 
     const importedByLink = tryImportSetupHash();
     renderChrome();
