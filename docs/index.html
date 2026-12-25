@@ -474,7 +474,7 @@
 
     /* Toast */
     .toast {
-      position: fixed; top: 76px; left: 50%;
+      position: fixed; top: 118px; left: 50%;
       transform: translate(-50%, -10px);
       z-index: 80; max-width: 440px; width: calc(100% - 32px);
       pointer-events: none; opacity: 0; transition: all 0.2s ease;
@@ -705,13 +705,13 @@
 
             <!-- Amount Display (直接鍵盤輸入 + 即時四則運算 + 計算機共用) -->
             <div class="amt-box" style="gap: 10px;">
-              <div class="min-w-0" style="flex-shrink: 0;">
+              <div class="min-w-0">
                 <div class="row gap-1 xs muted">
                   <span id="formCatIcon">🍱</span>
-                  <span id="formCatName" class="bold" style="color: var(--ink);">伙食</span>
-                  <span id="autoTag" class="xs bold" style="display:none; padding: 1px 7px; border-radius: 6px; background: var(--income-soft); color: var(--income);">✨ 自動分類</span>
+                  <span id="formCatName" class="bold truncate" style="color: var(--ink);">伙食</span>
+                  <span id="autoTag" class="xs bold" style="display:none; flex-shrink: 0; padding: 1px 7px; border-radius: 6px; background: var(--income-soft); color: var(--income);">✨ 自動分類</span>
                 </div>
-                <div id="exprPreview" class="xs bold tabular" style="height: 20px; margin-top: 2px; color: var(--accent-ink);"></div>
+                <div id="exprPreview" class="xs bold tabular truncate" style="height: 20px; margin-top: 2px; color: var(--accent-ink);"></div>
               </div>
               <div class="row gap-1" style="flex: 1; justify-content: flex-end; min-width: 0;">
                 <span class="sm bold muted">NT$</span>
@@ -786,7 +786,7 @@
               <button type="button" class="num-key op" onclick="padKey('=')">＝</button>
 
               <button type="button" class="num-key" onclick="padKey('0')">0</button>
-              <button type="button" class="num-key" onclick="padKey('00')">00</button>
+              <button type="button" class="num-key sm" onclick="padKey('00')">00</button>
               <button type="button" class="num-key" onclick="padKey('.')">.</button>
               <button type="button" id="btnSubmitForm" class="num-key submit" onclick="submitForm()">完成記帳</button>
             </div>
@@ -1289,4 +1289,743 @@
       const idx = ms.indexOf(state.month);
       document.getElementById("btnPrevM").style.opacity = idx >= ms.length - 1 ? "0.28" : "1";
       document.getElementById("btnNextM").style.opacity = idx <= 0 ? "0.28" : "1";
-      document.getElementById("btnBackToday").style.display = state.month !== todayISO().slice(0, 7) ? "inline-flex" :
+      document.getElementById("btnBackToday").style.display = state.month !== todayISO().slice(0, 7) ? "inline-flex" : "none";
+
+      const badge = document.getElementById("modeBadge");
+      if (isCloudConnected()) {
+        badge.textContent = "雲端同步";
+        badge.style.background = "var(--income-soft)";
+        badge.style.color = "var(--income)";
+      } else {
+        badge.textContent = "體驗模式";
+        badge.style.background = "var(--accent-soft)";
+        badge.style.color = "var(--accent-ink)";
+      }
+
+      document.querySelectorAll(".nav-item, .desk-tab").forEach(el => {
+        el.classList.toggle("active", el.dataset.tab === state.tab);
+      });
+      document.querySelectorAll(".theme-opt").forEach(el => {
+        el.classList.toggle("accent", el.dataset.th === cfg.theme);
+      });
+      updateQueueBadge();
+    }
+
+    // ===================== 主畫面渲染 =====================
+    function render() {
+      const el = document.getElementById("mainView");
+      const mEntries = state.entries
+        .filter(e => ymOf(e.date) === state.month)
+        .sort((a, b) => b.date.localeCompare(a.date) || (b.row || 0) - (a.row || 0));
+
+      if (state.tab === "home") el.innerHTML = renderHome(mEntries);
+      else if (state.tab === "list") el.innerHTML = renderList(mEntries);
+      else if (state.tab === "chart") el.innerHTML = renderChart(mEntries);
+      else if (state.tab === "budget") el.innerHTML = renderBudget(mEntries);
+    }
+
+    function savingRingSVG(rate) {
+      const pct = Math.max(0, Math.min(100, Math.round((rate || 0) * 100)));
+      const r = 28, c = 2 * Math.PI * r, off = c * (1 - pct / 100);
+      return `
+        <div style="position:relative; width:72px; height:72px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+          <svg width="72" height="72" viewBox="0 0 72 72" style="transform: rotate(-90deg);">
+            <circle cx="36" cy="36" r="${r}" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="6"></circle>
+            <circle cx="36" cy="36" r="${r}" fill="none" stroke="#FF8A65" stroke-width="6" stroke-linecap="round"
+              stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"></circle>
+          </svg>
+          <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;">
+            <span class="xs xbold tabular" style="line-height:1;">${pct}%</span>
+            <span style="font-size:12px; opacity:0.8; line-height:1.1; margin-top:2px;">儲蓄</span>
+          </div>
+        </div>
+      `;
+    }
+
+    function getPendingFixed(ym) {
+      const todayD = todayISO();
+      const curDay = ym === todayD.slice(0, 7) ? Number(todayD.slice(8, 10)) : 31;
+      const recordedNotes = new Set(
+        state.entries
+          .filter(e => ymOf(e.date) === ym && e.type === "支出")
+          .map(e => String(e.note || "").trim())
+      );
+      return state.fixed.filter(f => f.day <= curDay && !recordedNotes.has(f.name));
+    }
+
+    function renderHome(mEntries) {
+      const cur = sums(mEntries);
+      const prev = sums(state.entries.filter(e => ymOf(e.date) === shiftYm(state.month, -1)));
+      const rate = cur.inc > 0 ? Math.max(0, cur.net / cur.inc) : 0;
+      const expDiff = cur.exp - prev.exp;
+      const deltaHtml = prev.exp > 0
+        ? `<span class="delta-badge">${expDiff <= 0 ? "▼ 較上月省 " : "▲ 較上月多 "}NT$${fmt(Math.abs(expDiff))}</span>`
+        : "";
+
+      // Demo notice banner when not yet connected
+      const demoBanner = !isCloudConnected() ? `
+        <div class="demo-banner fade-up">
+          <div class="xs">
+            <div class="bold" style="color: var(--accent-ink);">目前為體驗模式（示範帳本）</div>
+            <div class="muted">貼上 Apps Script 網址即可即時讀寫你的試算表</div>
+          </div>
+          <button class="pill-btn solid" style="flex-shrink:0;" onclick="openSettingsSheet()">立即綁定</button>
+        </div>
+      ` : "";
+
+      // Total budget + daily allowance
+      const totalLimit = Number(state.budgets["總預算"]) || 0;
+      let budgetCardHtml = "";
+      if (totalLimit > 0) {
+        const pct = Math.min(100, Math.round((cur.exp / totalLimit) * 100));
+        const rem = totalLimit - cur.exp;
+        const [y, m] = state.month.split("-").map(Number);
+        const daysInM = new Date(y, m, 0).getDate();
+        const todayD = todayISO();
+        const daysLeft = state.month === todayD.slice(0, 7) ? Math.max(1, daysInM - Number(todayD.slice(8, 10)) + 1) : daysInM;
+        const daily = Math.max(0, Math.floor(rem / daysLeft));
+        const color = pct >= 100 ? "var(--expense)" : pct >= 80 ? "var(--warn)" : "var(--income)";
+        budgetCardHtml = `
+          <section class="card fade-up">
+            <div class="row between xs" style="margin-bottom:8px;">
+              <div class="bold">🎯 總預算進度 <span class="muted">(${Math.round((cur.exp / totalLimit) * 100)}%)</span></div>
+              <button class="pill-btn" style="padding:5px 11px;" onclick="setTab('budget')">管理 ›</button>
+            </div>
+            <div class="prog-track"><div class="prog-fill" style="width:${pct}%; background:${color};"></div></div>
+            <div class="row between xs tabular" style="margin-top:9px;">
+              <span class="muted">已用 NT$${fmt(cur.exp)} / ${fmt(totalLimit)}</span>
+              <span class="bold" style="color:${rem >= 0 ? 'var(--income)' : 'var(--expense)'};">
+                ${rem >= 0 ? `每天可花 NT$${fmt(daily)}` : `已超支 NT$${fmt(Math.abs(rem))}`}
+              </span>
+            </div>
+          </section>
+        `;
+      }
+
+      // Pending fixed + quick salary
+      const pendingFix = getPendingFixed(state.month);
+      const hasSalary = mEntries.some(e => e.type === "收入" && e.category === "薪資");
+      const defaultSalary = Number(state.config["預設月薪"]) || 0;
+
+      const quickActionsHtml = (pendingFix.length || (!hasSalary && defaultSalary > 0)) ? `
+        <section class="card fade-up" style="display:flex; flex-direction:column; gap:10px;">
+          ${!hasSalary && defaultSalary > 0 ? `
+            <div class="row between gap-2" style="padding:11px 13px; border-radius:14px; background: var(--income-soft);">
+              <div class="min-w-0">
+                <div class="xs xbold" style="color: var(--income);">💼 本月薪資尚未入帳</div>
+                <div class="xs muted tabular">預設月薪 NT$${fmt(defaultSalary)}</div>
+              </div>
+              <button class="pill-btn" style="background: var(--income); color:#07130E; border:0; flex-shrink:0;" onclick="recordSalary()">一鍵入帳</button>
+            </div>
+          ` : ""}
+          ${pendingFix.length ? `
+            <div>
+              <div class="row between xs" style="margin-bottom:8px;">
+                <span class="bold">📌 待補登固定支出（${pendingFix.length} 筆）</span>
+                ${pendingFix.length > 1 ? `<button class="pill-btn accent" style="padding:5px 11px;" onclick="recordAllFixed()">全部補登</button>` : ""}
+              </div>
+              <div style="display:flex; flex-direction:column; gap:7px;">
+                ${pendingFix.map((f, i) => `
+                  <div class="row between gap-2" style="padding:10px 12px; border-radius:14px; background: var(--card-soft);">
+                    <div class="min-w-0">
+                      <div class="sm bold truncate">${esc(f.name)}</div>
+                      <div class="xs muted tabular">每月 ${f.day} 日 · ${esc(f.pay)} · NT$${fmt(f.amount)}</div>
+                    </div>
+                    <button class="pill-btn solid" style="flex-shrink:0;" onclick="recordOneFixed(${i})">入帳</button>
+                  </div>
+                `).join("")}
+              </div>
+            </div>
+          ` : ""}
+        </section>
+      ` : "";
+
+      // 「其他支出」待分類整理箱提醒
+      const monthUncat = mEntries.filter(e => e.type === "支出" && e.category === "其他支出");
+      const allUncat = state.entries.filter(e => e.type === "支出" && e.category === "其他支出");
+      const triageCardHtml = allUncat.length ? `
+        <section class="card fade-up" style="padding:15px 16px;">
+          <div class="row between gap-2">
+            <div class="min-w-0">
+              <div class="sm xbold">🔍「其他支出」待分類整理箱</div>
+              <div class="xs muted" style="margin-top:2px;">
+                ${monthUncat.length
+                  ? `本月有 <strong style="color:var(--accent-ink);">${monthUncat.length} 筆</strong>待歸類（全部共 ${allUncat.length} 筆）`
+                  : `其他月份還有 <strong style="color:var(--accent-ink);">${allUncat.length} 筆</strong>待歸類`}
+              </div>
+            </div>
+            <button class="pill-btn accent" style="padding:8px 13px; flex-shrink:0;" onclick="openTriageSheet(${monthUncat.length === 0})">立即整理</button>
+          </div>
+        </section>
+      ` : "";
+
+      return `
+        ${demoBanner}
+
+        <div class="bento-2col">
+          <div class="bento-col">
+            <section class="hero fade-up">
+              <div class="row between gap-2">
+                <div>
+                  <div class="row gap-2 xs" style="color: var(--hero-sub); flex-wrap: wrap;">
+                    <span class="bold">${state.month} 本月結餘</span>
+                    ${deltaHtml}
+                  </div>
+                  <div class="hero-amt tabular">${cur.net < 0 ? "-" : ""}NT$ ${fmt(Math.abs(cur.net))}</div>
+                </div>
+                ${savingRingSVG(rate)}
+              </div>
+              <div class="hero-grid">
+                <div class="hero-chip">
+                  <div class="xs" style="color: var(--hero-sub);">本月收入</div>
+                  <div class="md xbold tabular" style="color: var(--income); margin-top:2px;">+${fmt(cur.inc)}</div>
+                </div>
+                <div class="hero-chip">
+                  <div class="xs" style="color: var(--hero-sub);">本月支出</div>
+                  <div class="md xbold tabular" style="color: var(--expense); margin-top:2px;">-${fmt(cur.exp)}</div>
+                </div>
+              </div>
+            </section>
+
+            ${budgetCardHtml}
+            ${triageCardHtml}
+            ${quickActionsHtml}
+          </div>
+
+          <div class="bento-col">
+            <section class="card fade-up">
+              <div class="row between" style="margin-bottom:12px;">
+                <div class="seg">
+                  <button class="${!state.homeCal ? 'active' : ''}" onclick="setHomeCal(false)">近期明細</button>
+                  <button class="${state.homeCal ? 'active' : ''}" onclick="setHomeCal(true)">📅 月曆</button>
+                </div>
+                <button class="xs bold" style="border:0; background:transparent; color: var(--accent-ink); cursor:pointer; padding:4px;" onclick="setTab('list')">全部 ${mEntries.length} 筆 ›</button>
+              </div>
+              ${state.homeCal ? renderCalendar(mEntries) : (
+                mEntries.length
+                  ? `<div class="entry-list">${mEntries.slice(0, 10).map(renderEntryRow).join("")}</div>`
+                  : `<div class="xs muted" style="text-align:center; padding:28px 0;">這個月還沒有消費紀錄，點「＋ 記一筆」開始記帳！</div>`
+              )}
+            </section>
+          </div>
+        </div>
+      `;
+    }
+
+    function setHomeCal(flag) { state.homeCal = flag; render(); }
+
+    function renderCalendar(mEntries) {
+      const [y, m] = state.month.split("-").map(Number);
+      const firstDow = (new Date(y, m - 1, 1).getDay() + 6) % 7;
+      const days = new Date(y, m, 0).getDate();
+      const map = {};
+      mEntries.forEach(e => {
+        if (!map[e.date]) map[e.date] = { exp: 0, items: [] };
+        if (e.type === "支出") map[e.date].exp += Number(e.amount) || 0;
+        map[e.date].items.push(e);
+      });
+
+      let html = ["一", "二", "三", "四", "五", "六", "日"].map(w => `<div class="xs muted bold" style="text-align:center; padding:4px 0;">${w}</div>`).join("");
+      for (let i = 0; i < firstDow; i++) html += `<div></div>`;
+      for (let d = 1; d <= days; d++) {
+        const ds = `${state.month}-${String(d).padStart(2, "0")}`;
+        const info = map[ds];
+        const sel = state.calDay === ds;
+        const label = info && info.exp > 0
+          ? (cfg.privacy ? "••" : `-${info.exp >= 1000 ? (info.exp / 1000).toFixed(1) + "k" : info.exp}`)
+          : "·";
+        html += `
+          <button class="cal-day ${info ? 'has-data' : ''} ${sel ? 'selected' : ''}" onclick="pickCalDay('${ds}')">
+            <span class="xs bold tabular">${d}</span>
+            <span class="cal-amt tabular truncate" style="max-width:100%; opacity:${info && info.exp > 0 ? 1 : 0}; color:${sel ? 'inherit' : 'var(--expense)'};">${label}</span>
+          </button>
+        `;
+      }
+      const selItems = (map[state.calDay] && map[state.calDay].items) || [];
+      return `
+        <div class="cal-grid">${html}</div>
+        <div style="margin-top:12px; padding-top:12px; border-top:1px solid var(--line);">
+          <div class="row between" style="margin-bottom:8px;">
+            <span class="xs bold tabular">${state.calDay}（${selItems.length} 筆）</span>
+            <button class="pill-btn accent" style="padding:5px 11px;" onclick="openAddSheet(null, '${state.calDay}')">＋ 補記這天</button>
+          </div>
+          ${selItems.length
+            ? `<div class="entry-list">${selItems.map(renderEntryRow).join("")}</div>`
+            : `<div class="xs muted" style="text-align:center; padding:16px 0;">這天沒有消費紀錄 ✨</div>`}
+        </div>
+      `;
+    }
+
+    function pickCalDay(ds) { state.calDay = ds; render(); }
+
+    function renderEntryRow(e) {
+      const [icon] = catMeta(e.category);
+      const isInc = e.type === "收入";
+      const payIco = e.pay === "信用卡" ? "💳" : e.pay === "行動支付" ? "📱" : "💵";
+      return `
+        <div class="entry-row" onclick="openAddSheet('${esc(e.id)}')">
+          <div class="row gap-2 min-w-0">
+            <div class="cat-avatar">${icon}</div>
+            <div class="min-w-0">
+              <div class="sm bold truncate">${esc(e.note || e.category)}</div>
+              <div class="xs muted truncate" style="margin-top:2px;">
+                ${esc(e.category)} · ${payIco} ${esc(e.pay)} · <span class="tabular">${esc(e.date.slice(5))}</span>
+              </div>
+            </div>
+          </div>
+          <div class="md xbold tabular" style="flex-shrink:0; color:${isInc ? 'var(--income)' : 'var(--expense)'};">
+            ${isInc ? "+" : "-"}${fmt(e.amount)}
+          </div>
+        </div>
+      `;
+    }
+
+    // ===================== 明細頁（獨立更新結果區，修正搜尋欄打字與注音組字中斷） =====================
+    let isSearchComposing = false;
+
+    function buildListData(mEntries) {
+      const pool = state.searchAll ? state.entries : mEntries;
+      const q = state.search.trim().toLowerCase();
+      const filtered = pool.filter(e => {
+        if (state.filterType !== "全部" && e.type !== state.filterType) return false;
+        if (state.filterCat !== "全部" && e.category !== state.filterCat) return false;
+        if (q && !`${e.note} ${e.category} ${e.pay} ${e.amount} ${e.date}`.toLowerCase().includes(q)) return false;
+        return true;
+      }).sort((a, b) => b.date.localeCompare(a.date) || (b.row || 0) - (a.row || 0));
+
+      const tot = sums(filtered);
+      const groups = {};
+      filtered.forEach(e => {
+        if (!groups[e.date]) groups[e.date] = [];
+        groups[e.date].push(e);
+      });
+
+      const listHtml = Object.keys(groups).sort().reverse().map(d => {
+        const items = groups[d];
+        const ds = sums(items);
+        return `
+          <div class="card" style="padding:15px;">
+            <div class="row between xs" style="padding-bottom:9px; margin-bottom:6px; border-bottom:1px solid var(--line);">
+              <span class="bold tabular">${d}</span>
+              <span class="tabular bold">
+                ${ds.inc ? `<span style="color:var(--income); margin-right:6px;">+${fmt(ds.inc)}</span>` : ""}
+                ${ds.exp ? `<span style="color:var(--expense);">-${fmt(ds.exp)}</span>` : ""}
+              </span>
+            </div>
+            <div class="entry-list">${items.map(renderEntryRow).join("")}</div>
+          </div>
+        `;
+      }).join("") || `<div class="card xs muted" style="text-align:center; padding:32px;">找不到符合條件的帳目</div>`;
+
+      const summaryHtml = `
+        <span>共 ${filtered.length} 筆 · 點任一筆可編輯</span>
+        <span>淨額 <strong style="color:var(--ink);">${tot.net >= 0 ? "+" : "-"}${fmt(Math.abs(tot.net))}</strong></span>
+      `;
+      return { pool, summaryHtml, listHtml };
+    }
+
+    function renderList(mEntries) {
+      const { pool, summaryHtml, listHtml } = buildListData(mEntries);
+      const cats = ["全部", ...Array.from(new Set(pool.map(e => e.category)))];
+
+      return `
+        <section class="card fade-up" style="display:flex; flex-direction:column; gap:11px;">
+          <div class="row gap-2">
+            <div style="position:relative; flex:1; min-width:0;">
+              <input id="listSearchInput" class="input" type="text" value="${esc(state.search)}"
+                oncompositionstart="isSearchComposing=true"
+                oncompositionend="isSearchComposing=false; setSearch(this.value)"
+                oninput="if(!isSearchComposing) setSearch(this.value)"
+                placeholder="🔍 搜尋店家、分類、備註或金額…" style="padding-right:38px;" />
+              <button id="btnClearSearch" type="button" onclick="clearSearch()"
+                style="display:${state.search ? 'inline-flex' : 'none'}; position:absolute; right:8px; top:50%; transform:translateY(-50%); border:0; background:var(--card-soft); color:var(--ink-muted); width:26px; height:26px; border-radius:99px; align-items:center; justify-content:center; font-size:14px; cursor:pointer;">✕</button>
+            </div>
+            <button class="pill-btn" style="padding:10px 13px; flex-shrink:0;" onclick="exportCSV()">匯出 CSV</button>
+          </div>
+          <div class="row between gap-2 xs">
+            <div class="row gap-1">
+              ${["全部", "支出", "收入"].map(t => `<button class="chip ${state.filterType === t ? 'active' : ''}" onclick="setFilterType('${t}')">${t}</button>`).join("")}
+            </div>
+            <label class="row gap-1 muted bold" style="cursor:pointer;">
+              <input type="checkbox" style="width:16px; height:16px;" ${state.searchAll ? "checked" : ""} onchange="setSearchAll(this.checked)" />
+              <span>跨月搜尋</span>
+            </label>
+          </div>
+          <div class="chips-scroll">
+            ${cats.map(c => `<button class="chip ${state.filterCat === c ? 'active' : ''}" onclick="setFilterCat('${esc(c)}')">${c === "全部" ? "全部分類" : `${catMeta(c)[0]} ${esc(c)}`}</button>`).join("")}
+          </div>
+          <div id="listSummaryRow" class="row between xs muted tabular">${summaryHtml}</div>
+        </section>
+        <div id="listResultsWrap" style="display:flex; flex-direction:column; gap:10px;" class="fade-up">${listHtml}</div>
+      `;
+    }
+
+    function updateListResultsOnly() {
+      const mEntries = state.entries
+        .filter(e => ymOf(e.date) === state.month)
+        .sort((a, b) => b.date.localeCompare(a.date) || (b.row || 0) - (a.row || 0));
+      const { summaryHtml, listHtml } = buildListData(mEntries);
+      const sumEl = document.getElementById("listSummaryRow");
+      const wrapEl = document.getElementById("listResultsWrap");
+      const clrBtn = document.getElementById("btnClearSearch");
+      if (sumEl) sumEl.innerHTML = summaryHtml;
+      if (wrapEl) wrapEl.innerHTML = listHtml;
+      if (clrBtn) clrBtn.style.display = state.search ? "inline-flex" : "none";
+    }
+
+    function setSearch(v) {
+      state.search = v;
+      if (document.getElementById("listResultsWrap")) updateListResultsOnly();
+      else render();
+    }
+
+    function clearSearch() {
+      state.search = "";
+      const inp = document.getElementById("listSearchInput");
+      if (inp) { inp.value = ""; inp.focus(); }
+      updateListResultsOnly();
+    }
+
+    function setFilterType(t) { state.filterType = t; render(); }
+    function setFilterCat(c) { state.filterCat = c; render(); }
+    function setSearchAll(b) { state.searchAll = b; render(); }
+
+    // ===================== 圖表頁（純 SVG 零依賴） =====================
+    function renderChart(mEntries) {
+      const exp = mEntries.filter(e => e.type === "支出");
+      const totalExp = exp.reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      const byCat = {};
+      const byPay = {};
+      exp.forEach(e => {
+        byCat[e.category] = (byCat[e.category] || 0) + (Number(e.amount) || 0);
+        byPay[e.pay] = (byPay[e.pay] || 0) + (Number(e.amount) || 0);
+      });
+      const ranked = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+
+      const r = 74, cx = 98, cy = 98, circ = 2 * Math.PI * r;
+      let acc = 0;
+      const slices = ranked.map(([cat, amt]) => {
+        const len = totalExp > 0 ? (amt / totalExp) * circ : 0;
+        const off = -acc;
+        acc += len;
+        const color = catMeta(cat)[1];
+        const sel = state.donutCat === cat;
+        return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${color}" stroke-width="${sel ? 26 : 21}"
+          stroke-dasharray="${Math.max(0, len - 1.5).toFixed(2)} ${circ.toFixed(2)}" stroke-dashoffset="${off.toFixed(2)}"
+          style="cursor:pointer; transition: stroke-width 0.18s;" onclick="toggleDonut('${esc(cat)}')"></circle>`;
+      }).join("");
+
+      const active = state.donutCat && byCat[state.donutCat] ? state.donutCat : null;
+      const cTitle = active ? `${catMeta(active)[0]} ${active}` : "本月總支出";
+      const cVal = active ? byCat[active] : totalExp;
+      const cSub = active && totalExp > 0 ? `佔 ${Math.round(byCat[active] / totalExp * 100)}%` : `${exp.length} 筆消費`;
+
+      // Recent up to 6 months trend
+      const trendYms = [];
+      for (let i = 5; i >= 0; i--) trendYms.push(shiftYm(state.month, -i));
+      const trend = trendYms.map(ym => ({ ym, ...sums(state.entries.filter(e => ymOf(e.date) === ym)) }));
+      const maxBar = Math.max(1000, ...trend.map(d => Math.max(d.inc, d.exp)));
+
+      const payRanked = Object.entries(byPay).sort((a, b) => b[1] - a[1]);
+
+      return `
+        <div class="bento-2col">
+          <div class="bento-col">
+            <section class="card fade-up">
+              <div class="row between" style="margin-bottom:8px;">
+                <span class="md xbold">🍩 支出分類結構</span>
+                <span class="xs muted">點圓環查看細節</span>
+              </div>
+              ${totalExp > 0 ? `
+                <div style="display:flex; justify-content:center; padding:8px 0;">
+                  <div style="position:relative; width:196px; height:196px;">
+                    <svg width="196" height="196" viewBox="0 0 196 196" style="transform: rotate(-90deg);">
+                      <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--card-soft)" stroke-width="21"></circle>
+                      ${slices}
+                    </svg>
+                    <div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; pointer-events:none; padding:0 18px;">
+                      <span class="xs muted bold truncate" style="max-width:100%;">${esc(cTitle)}</span>
+                      <span class="md xbold tabular" style="margin-top:2px;">$${fmt(cVal)}</span>
+                      <span class="xs bold" style="color:var(--accent-ink); margin-top:2px;">${cSub}</span>
+                    </div>
+                  </div>
+                </div>
+                <div style="display:flex; flex-direction:column; gap:8px; margin-top:8px;">
+                  ${ranked.map(([cat, amt]) => {
+                    const [ico, col] = catMeta(cat);
+                    const pct = Math.round(amt / totalExp * 100);
+                    const sel = state.donutCat === cat;
+                    return `
+                      <div onclick="toggleDonut('${esc(cat)}')" style="padding:11px 13px; border-radius:14px; cursor:pointer; background:${sel ? 'var(--accent-soft)' : 'var(--surface-bg)'}; border:1px solid ${sel ? 'var(--accent)' : 'var(--line)'};">
+                        <div class="row between xs" style="margin-bottom:6px;">
+                          <span class="bold">${ico} ${esc(cat)} <span class="muted">${pct}%</span></span>
+                          <span class="xbold tabular">NT$ ${fmt(amt)}</span>
+                        </div>
+                        <div class="prog-track" style="height:7px;"><div class="prog-fill" style="width:${pct}%; background:${col};"></div></div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              ` : `<div class="xs muted" style="text-align:center; padding:32px 0;">本月尚無支出資料</div>`}
+            </section>
+          </div>
+
+          <div class="bento-col">
+            ${payRanked.length ? `
+              <section class="card fade-up">
+                <div class="md xbold" style="margin-bottom:10px;">💳 付款方式分佈</div>
+                <div style="display:flex; flex-direction:column; gap:9px;">
+                  ${payRanked.map(([pay, amt]) => {
+                    const pct = totalExp > 0 ? Math.round(amt / totalExp * 100) : 0;
+                    const ico = pay === "信用卡" ? "💳" : pay === "行動支付" ? "📱" : "💵";
+                    return `
+                      <div>
+                        <div class="row between xs" style="margin-bottom:4px;">
+                          <span class="bold">${ico} ${esc(pay)} <span class="muted">(${pct}%)</span></span>
+                          <span class="bold tabular">NT$${fmt(amt)}</span>
+                        </div>
+                        <div class="prog-track" style="height:7px;"><div class="prog-fill" style="width:${pct}%; background:var(--accent);"></div></div>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              </section>
+            ` : ""}
+
+            <section class="card fade-up">
+              <div class="row between" style="margin-bottom:12px;">
+                <span class="md xbold">📈 近六個月收支趨勢</span>
+                <div class="row gap-2 xs muted">
+                  <span><i style="display:inline-block; width:9px; height:9px; border-radius:2px; background:var(--income); margin-right:3px;"></i>收入</span>
+                  <span><i style="display:inline-block; width:9px; height:9px; border-radius:2px; background:var(--expense); margin-right:3px;"></i>支出</span>
+                </div>
+              </div>
+              <div style="display:grid; grid-template-columns:repeat(6, 1fr); gap:6px; align-items:end; height:146px; padding-top:8px;">
+                ${trend.map(d => {
+                  const ih = Math.max(4, Math.round((d.inc / maxBar) * 96));
+                  const eh = Math.max(4, Math.round((d.exp / maxBar) * 96));
+                  return `
+                    <div style="display:flex; flex-direction:column; align-items:center; gap:5px;">
+                      <div style="display:flex; align-items:flex-end; gap:4px; height:98px;">
+                        <div style="width:13px; height:${ih}px; border-radius:5px 5px 0 0; background:var(--income);" title="${d.ym} 收入 ${fmt(d.inc)}"></div>
+                        <div style="width:13px; height:${eh}px; border-radius:5px 5px 0 0; background:var(--expense);" title="${d.ym} 支出 ${fmt(d.exp)}"></div>
+                      </div>
+                      <span class="xs bold tabular" style="color:${d.ym === state.month ? 'var(--accent-ink)' : 'var(--ink-muted)'};">${Number(d.ym.slice(5))}月</span>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </section>
+          </div>
+        </div>
+      `;
+    }
+
+    function toggleDonut(cat) { state.donutCat = state.donutCat === cat ? null : cat; render(); }
+
+    // ===================== 預算與分期頁 =====================
+    function analyzeInstallments(refYm) {
+      const re = /^(.+?)\s*\((\d+)\/(\d+)期\)$/;
+      const groups = {};
+      state.entries.filter(e => e.type === "支出").forEach(e => {
+        const m = String(e.note || "").trim().match(re);
+        if (!m) return;
+        const ym = ymOf(e.date);
+        if (!/^\d{4}-\d{2}$/.test(ym)) return;
+        const title = m[1].trim(), curIdx = Number(m[2]), tot = Number(m[3]);
+        const startYm = shiftYm(ym, -(curIdx - 1));
+        const key = `${title}|${tot}|${e.category}|${startYm}`;
+        if (!groups[key]) {
+          groups[key] = { title, total: tot, paid: 0, remainAmt: 0, perAmt: Number(e.amount) || 0, endYm: ym };
+        }
+        if (ym <= refYm) groups[key].paid++;
+        else groups[key].remainAmt += Number(e.amount) || 0;
+        if (ym > groups[key].endYm) groups[key].endYm = ym;
+      });
+      return Object.values(groups)
+        .filter(g => g.remainAmt > 0 || g.paid < g.total)
+        .sort((a, b) => a.endYm.localeCompare(b.endYm));
+    }
+
+    function renderBudget(mEntries) {
+      const byCat = {};
+      let totalExp = 0;
+      mEntries.filter(e => e.type === "支出").forEach(e => {
+        const a = Number(e.amount) || 0;
+        totalExp += a;
+        byCat[e.category] = (byCat[e.category] || 0) + a;
+      });
+
+      const budgetKeys = ["總預算", ...Object.keys(state.budgets).filter(k => k !== "總預算")];
+      const budgetCards = budgetKeys.map(k => {
+        const lim = Number(state.budgets[k]) || 0;
+        if (k !== "總預算" && lim <= 0) return "";
+        const spent = k === "總預算" ? totalExp : (byCat[k] || 0);
+        const rawPct = lim > 0 ? Math.round((spent / lim) * 100) : 0;
+        const barPct = Math.min(100, rawPct);
+        const rem = lim - spent;
+        const col = rawPct >= 100 ? "var(--expense)" : rawPct >= 80 ? "var(--warn)" : "var(--income)";
+        const [ico] = catMeta(k);
+        return `
+          <div class="card" style="padding:15px; cursor:pointer;" onclick="openBudgetModal('${esc(k)}')">
+            <div class="row between" style="margin-bottom:8px;">
+              <div class="row gap-2">
+                <div class="cat-avatar" style="width:42px; height:42px; font-size:19px;">${ico}</div>
+                <div>
+                  <div class="sm bold">${esc(k)}</div>
+                  <div class="xs muted tabular">${lim > 0 ? `NT$${fmt(spent)} / ${fmt(lim)}` : "點此設定上限"}</div>
+                </div>
+              </div>
+              <div style="text-align:right;">
+                <div class="sm xbold tabular" style="color:${lim > 0 ? col : 'var(--ink-muted)'};">${lim > 0 ? rawPct + "%" : "未設定"}</div>
+                ${lim > 0 ? `<div class="xs muted tabular">${rem >= 0 ? "剩 " + fmt(rem) : "超 " + fmt(Math.abs(rem))}</div>` : ""}
+              </div>
+            </div>
+            ${lim > 0 ? `<div class="prog-track" style="height:8px;"><div class="prog-fill" style="width:${barPct}%; background:${col};"></div></div>` : ""}
+          </div>
+        `;
+      }).join("");
+
+      const addableCats = state.categories.expense.filter(c => !state.budgets[c]);
+      const insts = analyzeInstallments(state.month);
+
+      return `
+        <div class="bento-2col">
+          <div class="bento-col">
+            <section style="display:flex; flex-direction:column; gap:10px;" class="fade-up">
+              <div class="row between" style="padding:0 4px;">
+                <span class="md xbold">🎯 本月預算管理</span>
+                <span class="xs muted">點擊卡片調整上限</span>
+              </div>
+              ${budgetCards}
+              ${addableCats.length ? `
+                <div class="card" style="padding:13px 15px;">
+                  <div class="xs muted bold" style="margin-bottom:8px;">＋ 新增分類預算上限</div>
+                  <div class="chips-scroll">
+                    ${addableCats.map(c => `<button class="chip" onclick="openBudgetModal('${esc(c)}')">${catMeta(c)[0]} ${esc(c)}</button>`).join("")}
+                  </div>
+                </div>
+              ` : ""}
+            </section>
+          </div>
+
+          <div class="bento-col">
+            <section class="card fade-up" style="display:flex; flex-direction:column; gap:10px;">
+              <div class="row between">
+                <span class="md xbold">💳 分期付款追蹤</span>
+                <span class="xs muted">${insts.length} 筆進行中</span>
+              </div>
+              ${insts.length ? insts.map(g => {
+                const pct = Math.min(100, Math.round((g.paid / g.total) * 100));
+                return `
+                  <div style="padding:13px; border-radius:16px; background:var(--surface-bg); border:1px solid var(--line);">
+                    <div class="row between xs" style="margin-bottom:6px;">
+                      <span class="bold">${esc(g.title)}</span>
+                      <span class="bold tabular" style="padding:2px 9px; border-radius:99px; background:var(--accent-soft); color:var(--accent-ink);">第 ${g.paid}/${g.total} 期</span>
+                    </div>
+                    <div class="prog-track" style="height:8px; margin:8px 0;"><div class="prog-fill" style="width:${pct}%; background:var(--accent);"></div></div>
+                    <div class="row between xs muted tabular">
+                      <span>每期 NT$${fmt(g.perAmt)} · ${g.endYm} 結清</span>
+                      <span>未繳 <strong style="color:var(--ink);">NT$${fmt(g.remainAmt)}</strong></span>
+                    </div>
+                  </div>
+                `;
+              }).join("") : `<div class="xs muted" style="text-align:center; padding:18px 0;">目前沒有進行中的信用卡分期（記一筆時可選 3/6/12 期）</div>`}
+            </section>
+          </div>
+        </div>
+      `;
+    }
+
+    // ===================== 預算 / 固定支出 / 月薪動作 =====================
+    let editingBudgetCat = null;
+    function openBudgetModal(cat) {
+      editingBudgetCat = cat;
+      document.getElementById("bmTitle").textContent = `${catMeta(cat)[0]} 設定「${cat}」每月上限`;
+      document.getElementById("bmInput").value = state.budgets[cat] || "";
+      document.getElementById("budgetModal").classList.add("show");
+      setTimeout(() => document.getElementById("bmInput").focus(), 60);
+    }
+    function closeBudgetModal() { document.getElementById("budgetModal").classList.remove("show"); }
+    function saveBudgetLimit() {
+      const lim = Math.max(0, Math.round(Number(document.getElementById("bmInput").value) || 0));
+      if (!editingBudgetCat) return;
+      if (lim === 0) delete state.budgets[editingBudgetCat];
+      else state.budgets[editingBudgetCat] = lim;
+      saveLocalData();
+      closeBudgetModal();
+      render();
+      mutateCloud({ action: "save_budget", category: editingBudgetCat, limit: lim }, `🎯 已更新「${editingBudgetCat}」預算上限`);
+    }
+
+    function recordSalary() {
+      const sal = Number(state.config["預設月薪"]) || 0;
+      if (sal <= 0) return;
+      const item = { date: `${state.month}-05`, type: "收入", category: "薪資", amount: sal, pay: "現金", note: `${Number(state.month.slice(5))}月薪資` };
+      state.entries.unshift({ ...item, id: "loc_" + Date.now(), row: 0 });
+      saveLocalData();
+      render();
+      mutateCloud({ action: "add", items: [item] }, `💼 已入帳月薪 NT$${fmt(sal)}`);
+    }
+
+    function recordOneFixed(idx) {
+      const pend = getPendingFixed(state.month);
+      const f = pend[idx];
+      if (!f) return;
+      const item = {
+        date: `${state.month}-${String(f.day).padStart(2, "0")}`,
+        type: "支出", category: "每月固定費用", amount: f.amount, pay: f.pay, note: f.name
+      };
+      state.entries.unshift({ ...item, id: "loc_" + Date.now(), row: 0 });
+      saveLocalData();
+      render();
+      mutateCloud({ action: "add", items: [item] }, `📌 已補登「${f.name}」NT$${fmt(f.amount)}`);
+    }
+
+    function recordAllFixed() {
+      const pend = getPendingFixed(state.month);
+      if (!pend.length) return;
+      const items = pend.map(f => ({
+        date: `${state.month}-${String(f.day).padStart(2, "0")}`,
+        type: "支出", category: "每月固定費用", amount: f.amount, pay: f.pay, note: f.name
+      }));
+      items.forEach((it, i) => state.entries.unshift({ ...it, id: `loc_${Date.now()}_${i}`, row: 0 }));
+      saveLocalData();
+      render();
+      mutateCloud({ action: "add", items }, `📌 已一鍵補登 ${items.length} 筆固定支出`);
+    }
+
+    // ===================== 快速記帳抽屜 + 鍵盤與計算機雙模式 =====================
+    let form = { editId: null, orig: null, type: "支出", category: "伙食", pay: "行動支付", date: todayISO(), note: "", expr: "", inst: 1, autoMatched: false };
+    let numpadHidden = false;
+    try { numpadHidden = localStorage.getItem("rich_pwa_hidepad") === "1"; } catch (_) {}
+
+    function openDatePicker(el) {
+      try { if (el && typeof el.showPicker === "function") el.showPicker(); } catch (_) {}
+    }
+
+    function setQuickDate(offsetDays) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      form.date = iso;
+      document.getElementById("dateInput").value = iso;
+    }
+
+    function applyNumpadVisibility() {
+      const wrap = document.getElementById("numpadWrap");
+      const btn = document.getElementById("btnTogglePad");
+      const compactBtn = document.getElementById("btnCompactSubmit");
+      if (!wrap || !btn || !compactBtn) return;
+      wrap.style.display = numpadHidden ? "none" : "grid";
+      compactBtn.style.display = numpadHidden ? "inline-flex" : "none";
+      btn.textContent = numpadHidden ? "顯示計算機" : "隱藏計算機";
+    }
+
+    function toggleNumpad() {
+      numpadHidden = !numpadHidden;
+      try { localStorage.setItem("rich_pwa_hidepad", numpadHidden ? "1" : "0"); } catch (_) {}
+      applyNumpadVisibility();
+    }
+
+    function openAddSheet(editId = null
